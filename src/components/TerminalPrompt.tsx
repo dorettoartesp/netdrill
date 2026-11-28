@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useRef, useEffect } from 'react';
-import { isExitCommand } from '@/lib/validator';
+import { shouldSubmitTerminalInput } from '@/lib/validator';
 
 interface TerminalPromptProps {
   isMultiLine: boolean;
@@ -72,8 +72,8 @@ export function TerminalPrompt({
         return;
       }
 
-      // Ctrl+Enter or Cmd+Enter -> Validate block immediately
-      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+      // Submit a standalone control command or explicitly validate the block.
+      if (e.key === 'Enter' && shouldSubmitTerminalInput(value, isMultiLine, e.ctrlKey || e.metaKey)) {
         e.preventDefault();
         onSubmit();
         return;
@@ -106,11 +106,7 @@ export function TerminalPrompt({
         onChange('');
         return;
       }
-      if (isExitCommand(value)) {
-        onExitTrigger();
-      } else {
-        onSubmit();
-      }
+      onSubmit();
     }
   };
 
@@ -228,7 +224,7 @@ export function TerminalPrompt({
             </span>
             {!isBlindTest && (
               <span>
-                <kbd className="bg-gray-800 px-1.5 py-0.5 rounded text-gray-200 border border-gray-700">Ctrl+Shift+↵</kbd> Blind test
+                <kbd className="bg-gray-800 px-1.5 py-0.5 rounded text-gray-200 border border-gray-700">Ctrl+Shift+↵</kbd> or <kbd className="bg-gray-800 px-1.5 py-0.5 rounded text-gray-200 border border-gray-700">:done</kbd> + Enter: Blind test
               </span>
             )}
           </div>

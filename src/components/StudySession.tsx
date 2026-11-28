@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { QueueItem, toMetricNotes, findResumeIndex } from '@/lib/session';
-import { compareBlock } from '@/lib/validator';
+import { resolveTerminalSubmission } from '@/lib/validator';
 import { parseAnnotatedOutput } from '@/lib/telemetry-glossary';
 import { TimerHeader } from './TimerHeader';
 import { TerminalPrompt } from './TerminalPrompt';
@@ -296,8 +296,12 @@ export function StudySession({
   const handleValidate = () => {
     if (!currentItem || isPaused || activeTab !== 'drill') return;
 
-    const inputLines = currentInput.split('\n').filter((l) => l.trim().length > 0);
-    const result = compareBlock(inputLines, currentItem.target);
+    const submission = resolveTerminalSubmission(currentInput, currentItem.target);
+    if (submission.kind === 'blind-test') {
+      handleTriggerDone();
+      return;
+    }
+    const result = submission.result;
 
     if (result.isMatch) {
       // Simulate real terminal execution by expanding STDOUT automatically
