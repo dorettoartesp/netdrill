@@ -76,3 +76,40 @@ export function isExitCommand(input: string): boolean {
   const exitTriggers = [':done', 'pronto', ':exit', ':q', 'done'];
   return exitTriggers.includes(normalized);
 }
+
+/** Result of dispatching a submitted terminal input before answer validation. */
+export type TerminalSubmission =
+  | { kind: 'blind-test' }
+  | { kind: 'validation'; result: BlockComparisonResult };
+
+/**
+ * Routes standalone control commands before comparing a submitted answer.
+ *
+ * @param input - Current terminal input.
+ * @param target - Expected command or configuration block.
+ * @returns A blind-test action or the result of answer validation.
+ */
+export function resolveTerminalSubmission(input: string, target: string): TerminalSubmission {
+  if (isExitCommand(input)) return { kind: 'blind-test' };
+
+  const inputLines = input.split('\n').filter((line) => line.trim().length > 0);
+  return { kind: 'validation', result: compareBlock(inputLines, target) };
+}
+
+/**
+ * Determines whether Enter submits terminal input rather than inserting a newline.
+ * Bare aliases such as the shell keyword `done` retain normal multiline editing.
+ *
+ * @param input - Current terminal input.
+ * @param isMultiLine - Whether the exercise expects a configuration block.
+ * @param hasSubmitModifier - Whether Ctrl or Meta is pressed.
+ * @returns True when the input should be submitted.
+ */
+export function shouldSubmitTerminalInput(
+  input: string,
+  isMultiLine: boolean,
+  hasSubmitModifier: boolean
+): boolean {
+  return !isMultiLine || hasSubmitModifier ||
+    (input.trim().startsWith(':') && isExitCommand(input));
+}
