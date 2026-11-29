@@ -22,7 +22,7 @@ function readPilot() {
 it('validates the pilot structurally, semantically and editorially', () => {
   const pilot = readPilot();
   expect(pilot.modules).toHaveLength(2);
-  expect(pilot.lessons).toHaveLength(2);
+  expect(pilot.lessons).toHaveLength(3);
   expect(validateReferences(pilot, new Map())).toEqual([]);
   expect(auditLearningPack(pilot)).toEqual([]);
 });
@@ -122,6 +122,31 @@ it('adds the process inspection lesson with three assessed competencies', () => 
   expect(exercises.find(({ id }) => id === 'linux.recall-kill-default-signal')).toMatchObject({
     type: 'concept-recall', answer: { kind: 'choice', correctOptionId: 'sigterm' },
   });
+});
+
+it('adds the addresses and routes lesson covering the remaining exercise types', () => {
+  const { pack, lesson, exercises } = readLesson('linux.addresses-routes');
+  expect(pack.modules.find(({ id }) => id === 'linux.networking')?.lessonIds)
+    .toEqual(['linux.socket-inspection', 'linux.addresses-routes']);
+  expect(lesson).toMatchObject({ moduleId: 'linux.networking', position: 1, difficulty: 'foundation', prerequisiteIds: [] });
+  expect(lesson.competencyIds).toEqual(['linux.read-addresses', 'linux.read-routes', 'linux.diagnose-no-route']);
+  expect(lesson.commandIds).toEqual(['linux.ip']);
+  expect(exercises.length).toBeGreaterThanOrEqual(6);
+  expect(exercises.length).toBeLessThanOrEqual(8);
+  const unaided = exercises.filter(({ type }) => type !== 'guided-typing');
+  expect(new Set(unaided.flatMap(({ competencyIds }) => competencyIds))).toEqual(new Set(lesson.competencyIds));
+  const types = new Set(exercises.map(({ type }) => type));
+  for (const type of ['fill-argument', 'command-correction', 'output-interpretation', 'troubleshooting'] as const) {
+    expect(types.has(type)).toBe(true);
+  }
+  const choice = exercises.find(({ type, answer }: { type: string; answer?: unknown }) =>
+    type === 'output-interpretation' && (answer as { kind?: string } | undefined)?.kind === 'choice');
+  if (choice?.type !== 'output-interpretation' || !('options' in choice.answer)) throw new Error('Missing route choice.');
+  expect(choice.answer.options.length).toBeGreaterThanOrEqual(3);
+  const scenario = exercises.find(({ type }) => type === 'troubleshooting');
+  if (scenario?.type !== 'troubleshooting') throw new Error('Missing troubleshooting scenario.');
+  expect(scenario.steps.length).toBeGreaterThanOrEqual(2);
+  expect(scenario.steps.at(-1)?.onCorrect).toMatchObject({ type: 'complete', success: true });
 });
 
 it('embeds a valid linked example and the generated input schema in the authoring prompt', () => {

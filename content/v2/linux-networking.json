@@ -12,7 +12,8 @@
       "description": "Inspect Linux sockets and explain the reachability of a local service.",
       "position": 0,
       "lessonIds": [
-        "linux.socket-inspection"
+        "linux.socket-inspection",
+        "linux.addresses-routes"
       ]
     },
     {
@@ -67,6 +68,24 @@
       "id": "linux.signal-process",
       "title": "Signal a process",
       "outcome": "Send the appropriate signal to the correct process and explain the default termination signal.",
+      "prerequisiteIds": []
+    },
+    {
+      "id": "linux.read-addresses",
+      "title": "Read interface addresses",
+      "outcome": "Identify the IPv4 address, prefix length and state of a network interface.",
+      "prerequisiteIds": []
+    },
+    {
+      "id": "linux.read-routes",
+      "title": "Read the routing table",
+      "outcome": "Determine which route and gateway the kernel uses for a destination.",
+      "prerequisiteIds": []
+    },
+    {
+      "id": "linux.diagnose-no-route",
+      "title": "Diagnose a missing default route",
+      "outcome": "Explain why a host reaches its local network but not external addresses when no default route exists.",
       "prerequisiteIds": []
     }
   ],
@@ -159,6 +178,30 @@
       "sourceIds": [
         "linux.kill-manual"
       ]
+    },
+    {
+      "id": "linux.cidr-prefix",
+      "title": "CIDR prefix length",
+      "explanation": "An address written as 192.168.1.20/24 combines the host address with a prefix length. The prefix length is the number of leading bits that identify the network, so /24 places 192.168.1.0 to 192.168.1.255 on the same directly connected network.",
+      "example": "A host with 192.168.1.20/24 reaches 192.168.1.30 directly, without a gateway.",
+      "misconceptions": [
+        "The prefix length describes the network, not the number of hosts that are online."
+      ],
+      "sourceIds": [
+        "linux.ip-address-manual"
+      ]
+    },
+    {
+      "id": "linux.default-route",
+      "title": "Default route",
+      "explanation": "The kernel selects the most specific route that matches a destination. The default route matches every destination and is used only when no more specific route exists, usually forwarding traffic to a gateway.",
+      "example": "default via 192.168.1.1 dev eth0 sends traffic for external addresses to the gateway 192.168.1.1.",
+      "misconceptions": [
+        "A working local network does not imply a default route; without one, external destinations are unreachable."
+      ],
+      "sourceIds": [
+        "linux.ip-route-manual"
+      ]
     }
   ],
   "sources": [
@@ -199,6 +242,22 @@
       "title": "procps-ng kill(1)",
       "url": "https://gitlab.com/procps-ng/procps/-/raw/v4.0.4/man/kill.1",
       "version": "procps-ng 4.0.4",
+      "platform": "Linux",
+      "verifiedOn": "2026-11-29"
+    },
+    {
+      "id": "linux.ip-address-manual",
+      "title": "iproute2 ip-address(8)",
+      "url": "https://raw.githubusercontent.com/iproute2/iproute2/v6.15.0/man/man8/ip-address.8.in",
+      "version": "iproute2 6.15.0",
+      "platform": "Linux",
+      "verifiedOn": "2026-11-29"
+    },
+    {
+      "id": "linux.ip-route-manual",
+      "title": "iproute2 ip-route(8)",
+      "url": "https://raw.githubusercontent.com/iproute2/iproute2/v6.15.0/man/man8/ip-route.8.in",
+      "version": "iproute2 6.15.0",
       "platform": "Linux",
       "verifiedOn": "2026-11-29"
     }
@@ -1826,6 +1885,329 @@
         }
       ],
       "exampleCountRationale": "Starter lesson for the mobile pilot; kill has few options, and the examples cover listing, default, named and forced signals."
+    },
+    {
+      "id": "linux.ip",
+      "name": "ip",
+      "summary": "Show and manipulate network interfaces, addresses and routes.",
+      "synopsis": "ip [options] { address | route } { show | get } [arguments]",
+      "defaultBehavior": "ip address and ip route without a subcommand behave as show and list every entry.",
+      "description": "Use ip address to confirm which addresses an interface holds and ip route to see where the kernel sends traffic. Start with the brief view, then narrow to one device, address family or destination.",
+      "platform": "Linux",
+      "version": "iproute2 6.15.0",
+      "flags": [
+        {
+          "id": "brief",
+          "forms": [
+            "-br",
+            "-brief"
+          ],
+          "purpose": "Print one line per interface with only the essential columns.",
+          "defaultBehavior": "A detailed multi-line listing.",
+          "whenToUse": "When a quick overview of every interface is enough.",
+          "examples": [
+            "ip -br addr"
+          ],
+          "interactions": [],
+          "constraints": []
+        },
+        {
+          "id": "ipv4",
+          "forms": [
+            "-4"
+          ],
+          "purpose": "Restrict the output to IPv4.",
+          "defaultBehavior": "Every address family is shown.",
+          "whenToUse": "When IPv6 entries make the output harder to read.",
+          "examples": [
+            "ip -4 addr show"
+          ],
+          "interactions": [],
+          "constraints": []
+        }
+      ],
+      "arguments": [
+        {
+          "id": "object",
+          "syntax": "{ address | route }",
+          "format": "The object to operate on; abbreviations such as addr are accepted.",
+          "acceptedValues": [
+            "address",
+            "addr",
+            "a",
+            "route",
+            "r"
+          ],
+          "required": true,
+          "examples": [
+            "addr",
+            "route"
+          ]
+        },
+        {
+          "id": "action",
+          "syntax": "{ show | get }",
+          "format": "show lists entries; get asks the kernel which route it would use for one destination.",
+          "acceptedValues": [
+            "show",
+            "list",
+            "get"
+          ],
+          "required": false,
+          "examples": [
+            "show",
+            "get"
+          ]
+        },
+        {
+          "id": "device",
+          "syntax": "dev IFNAME",
+          "format": "The interface name after the dev keyword.",
+          "acceptedValues": [],
+          "required": false,
+          "examples": [
+            "eth0"
+          ]
+        },
+        {
+          "id": "destination",
+          "syntax": "ADDRESS",
+          "format": "An IP address or the keyword default.",
+          "acceptedValues": [],
+          "required": false,
+          "examples": [
+            "192.0.2.10",
+            "default"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "id": "addr-show",
+          "title": "Show every interface and address",
+          "scenario": "The addresses held by the host must be confirmed.",
+          "command": "ip addr show",
+          "tokens": [
+            {
+              "type": "argument",
+              "id": "object",
+              "token": "addr",
+              "explanation": "Selects the address object."
+            },
+            {
+              "type": "argument",
+              "id": "action",
+              "token": "show",
+              "explanation": "Lists the entries."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000\n    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00\n    inet 127.0.0.1/8 scope host lo\n       valid_lft forever preferred_lft forever\n2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc fq_codel state UP group default qlen 1000\n    link/ether 52:54:00:12:34:56 brd ff:ff:ff:ff:ff:ff\n    inet 192.168.1.20/24 brd 192.168.1.255 scope global eth0\n       valid_lft forever preferred_lft forever"
+          },
+          "interpretation": "eth0 is UP and holds 192.168.1.20/24 with global scope; lo holds the loopback address 127.0.0.1/8.",
+          "difficulty": "foundation",
+          "risks": []
+        },
+        {
+          "id": "brief",
+          "title": "Summarize interfaces on one line each",
+          "scenario": "A quick overview of interface state and addresses is needed on a small screen.",
+          "command": "ip -br addr",
+          "tokens": [
+            {
+              "type": "flag",
+              "id": "brief",
+              "token": "-br",
+              "explanation": "Prints one line per interface."
+            },
+            {
+              "type": "argument",
+              "id": "object",
+              "token": "addr",
+              "explanation": "Selects the address object."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "lo               UNKNOWN        127.0.0.1/8 ::1/128\neth0             UP             192.168.1.20/24"
+          },
+          "interpretation": "Each line shows the interface, its state and its addresses; eth0 is UP with 192.168.1.20/24.",
+          "difficulty": "foundation",
+          "risks": []
+        },
+        {
+          "id": "device-ipv4",
+          "title": "Show IPv4 addresses of one device",
+          "scenario": "Only the IPv4 configuration of eth0 matters.",
+          "command": "ip -4 addr show dev eth0",
+          "tokens": [
+            {
+              "type": "flag",
+              "id": "ipv4",
+              "token": "-4",
+              "explanation": "Restricts the output to IPv4."
+            },
+            {
+              "type": "argument",
+              "id": "object",
+              "token": "addr",
+              "explanation": "Selects the address object."
+            },
+            {
+              "type": "argument",
+              "id": "action",
+              "token": "show",
+              "explanation": "Lists the entries."
+            },
+            {
+              "type": "literal",
+              "token": "dev",
+              "explanation": "Introduces the interface name."
+            },
+            {
+              "type": "argument",
+              "id": "device",
+              "token": "eth0",
+              "explanation": "The interface to show."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc fq_codel state UP group default qlen 1000\n    inet 192.168.1.20/24 brd 192.168.1.255 scope global eth0\n       valid_lft forever preferred_lft forever"
+          },
+          "interpretation": "The /24 prefix places addresses from 192.168.1.0 to 192.168.1.255 on the directly connected network.",
+          "difficulty": "intermediate",
+          "risks": []
+        },
+        {
+          "id": "route-show",
+          "title": "Show the routing table",
+          "scenario": "It must be confirmed where the host sends traffic.",
+          "command": "ip route show",
+          "tokens": [
+            {
+              "type": "argument",
+              "id": "object",
+              "token": "route",
+              "explanation": "Selects the routing table."
+            },
+            {
+              "type": "argument",
+              "id": "action",
+              "token": "show",
+              "explanation": "Lists the routes."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "default via 192.168.1.1 dev eth0 proto static\n192.168.1.0/24 dev eth0 proto kernel scope link src 192.168.1.20"
+          },
+          "interpretation": "Traffic for 192.168.1.0/24 goes directly out of eth0; every other destination uses the default route through 192.168.1.1.",
+          "difficulty": "foundation",
+          "risks": []
+        },
+        {
+          "id": "default",
+          "title": "Show only the IPv4 default route",
+          "scenario": "Only the gateway for external traffic is needed.",
+          "command": "ip -4 route show default",
+          "tokens": [
+            {
+              "type": "flag",
+              "id": "ipv4",
+              "token": "-4",
+              "explanation": "Restricts the output to IPv4."
+            },
+            {
+              "type": "argument",
+              "id": "object",
+              "token": "route",
+              "explanation": "Selects the routing table."
+            },
+            {
+              "type": "argument",
+              "id": "action",
+              "token": "show",
+              "explanation": "Lists the routes."
+            },
+            {
+              "type": "argument",
+              "id": "destination",
+              "token": "default",
+              "explanation": "Selects the default route."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "default via 192.168.1.1 dev eth0 proto static"
+          },
+          "interpretation": "The gateway is 192.168.1.1 on eth0. Empty output would mean the host has no IPv4 default route.",
+          "difficulty": "intermediate",
+          "risks": []
+        },
+        {
+          "id": "route-get",
+          "title": "Ask which route a destination uses",
+          "scenario": "An external address is unreachable and the selected route must be confirmed.",
+          "command": "ip route get 192.0.2.10",
+          "tokens": [
+            {
+              "type": "argument",
+              "id": "object",
+              "token": "route",
+              "explanation": "Selects the routing table."
+            },
+            {
+              "type": "argument",
+              "id": "action",
+              "token": "get",
+              "explanation": "Asks the kernel for the route it would select."
+            },
+            {
+              "type": "argument",
+              "id": "destination",
+              "token": "192.0.2.10",
+              "explanation": "The destination to resolve."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "192.0.2.10 via 192.168.1.1 dev eth0 src 192.168.1.20 uid 1000\n    cache"
+          },
+          "interpretation": "The kernel would send the packet to the gateway 192.168.1.1 through eth0 with source address 192.168.1.20. Without a matching route, the command reports Network is unreachable.",
+          "difficulty": "advanced",
+          "risks": []
+        }
+      ],
+      "pitfalls": [
+        "An interface can be UP without an address; read both the state and the inet line.",
+        "ip route show lists configured routes; ip route get shows the route the kernel actually selects for one destination.",
+        "Changes made with ip are not persistent and are lost at reboot unless the network configuration is updated."
+      ],
+      "conceptIds": [
+        "linux.cidr-prefix",
+        "linux.default-route"
+      ],
+      "sourceIds": [
+        "linux.ip-address-manual",
+        "linux.ip-route-manual"
+      ],
+      "useCases": [
+        {
+          "situation": "A host cannot reach anything on the network.",
+          "decision": "Confirm with ip -br addr that the interface is UP and holds an address."
+        },
+        {
+          "situation": "Local hosts respond but external addresses do not.",
+          "decision": "Check for a default route with ip route show default."
+        },
+        {
+          "situation": "Several interfaces or routes could carry the traffic.",
+          "decision": "Ask the kernel with ip route get which route it selects."
+        }
+      ],
+      "exampleCountRationale": "Starter lesson for the mobile pilot; the examples cover address and route inspection, and will be extended in a later revision."
     }
   ],
   "exercises": [
@@ -2258,6 +2640,224 @@
         ],
         "normalization": "trim"
       }
+    },
+    {
+      "difficulty": "foundation",
+      "learningIds": [
+        "linux.addresses-routes"
+      ],
+      "executionMode": "simulated",
+      "hints": [],
+      "id": "linux.practice-ip-brief",
+      "type": "guided-typing",
+      "prompt": "Practice the one-line interface summary by entering ip -br addr.",
+      "competencyIds": [
+        "linux.read-addresses"
+      ],
+      "explanation": "The brief option prints one line per interface with its state and addresses.",
+      "answer": {
+        "canonical": "ip -br addr",
+        "alternatives": [],
+        "normalization": "trim"
+      }
+    },
+    {
+      "difficulty": "foundation",
+      "learningIds": [
+        "linux.addresses-routes"
+      ],
+      "executionMode": "simulated",
+      "hints": [],
+      "id": "linux.fill-addr-device",
+      "type": "fill-argument",
+      "prompt": "Complete this template by supplying only the interface name: ip -4 addr show dev ____. Show the IPv4 addresses of interface eth0.",
+      "competencyIds": [
+        "linux.read-addresses"
+      ],
+      "explanation": "The dev keyword is followed by the interface name.",
+      "answer": {
+        "canonical": "eth0",
+        "alternatives": [],
+        "normalization": "trim"
+      }
+    },
+    {
+      "difficulty": "foundation",
+      "learningIds": [
+        "linux.addresses-routes"
+      ],
+      "executionMode": "simulated",
+      "hints": [],
+      "id": "linux.interpret-prefix",
+      "type": "output-interpretation",
+      "prompt": "What is the prefix length of the IPv4 address on eth0?",
+      "competencyIds": [
+        "linux.read-addresses"
+      ],
+      "explanation": "The number after the slash is the prefix length; /24 means the first 24 bits identify the network.",
+      "observation": "Simulated output from ip -4 -br addr show dev eth0\neth0             UP             192.168.1.20/24",
+      "answer": {
+        "canonical": "24",
+        "alternatives": [
+          "/24"
+        ],
+        "normalization": "trim"
+      }
+    },
+    {
+      "difficulty": "foundation",
+      "learningIds": [
+        "linux.addresses-routes"
+      ],
+      "executionMode": "simulated",
+      "hints": [],
+      "id": "linux.interpret-default-route",
+      "type": "output-interpretation",
+      "prompt": "Which next hop does the kernel use for traffic to 192.0.2.10?",
+      "competencyIds": [
+        "linux.read-routes"
+      ],
+      "explanation": "192.0.2.10 is outside 192.168.1.0/24, so only the default route matches, and it forwards traffic to 192.168.1.1.",
+      "observation": "Simulated output from ip route show\ndefault via 192.168.1.1 dev eth0 proto static\n192.168.1.0/24 dev eth0 proto kernel scope link src 192.168.1.20",
+      "answer": {
+        "kind": "choice",
+        "options": [
+          {
+            "id": "gateway",
+            "text": "192.168.1.1"
+          },
+          {
+            "id": "host",
+            "text": "192.168.1.20"
+          },
+          {
+            "id": "direct",
+            "text": "None; 192.0.2.10 is reached directly"
+          },
+          {
+            "id": "unreachable",
+            "text": "None; the destination is unreachable"
+          }
+        ],
+        "correctOptionId": "gateway"
+      }
+    },
+    {
+      "difficulty": "intermediate",
+      "learningIds": [
+        "linux.addresses-routes"
+      ],
+      "executionMode": "simulated",
+      "hints": [],
+      "id": "linux.correct-route-get",
+      "type": "command-correction",
+      "prompt": "Correct the command so that it asks the kernel which route it would select for 192.0.2.10: ip route show 192.0.2.10",
+      "competencyIds": [
+        "linux.read-routes"
+      ],
+      "explanation": "show lists routes that match the given prefix; get resolves the route the kernel selects for one destination.",
+      "answer": {
+        "canonical": "ip route get 192.0.2.10",
+        "alternatives": [],
+        "normalization": "trim"
+      }
+    },
+    {
+      "difficulty": "intermediate",
+      "learningIds": [
+        "linux.addresses-routes"
+      ],
+      "executionMode": "simulated",
+      "hints": [],
+      "id": "linux.recall-ip-default",
+      "type": "command-recall",
+      "prompt": "Using ip, show only the IPv4 default route.",
+      "competencyIds": [
+        "linux.read-routes"
+      ],
+      "explanation": "The -4 option restricts the output to IPv4 and the default keyword selects the default route.",
+      "answer": {
+        "canonical": "ip -4 route show default",
+        "alternatives": [
+          "ip -4 route list default",
+          "ip -4 r show default",
+          "ip route show default",
+          "ip route list default"
+        ],
+        "normalization": "trim"
+      }
+    },
+    {
+      "difficulty": "advanced",
+      "learningIds": [
+        "linux.addresses-routes"
+      ],
+      "executionMode": "simulated",
+      "hints": [],
+      "id": "linux.diagnose-no-default",
+      "type": "troubleshooting",
+      "prompt": "A host reaches 192.168.1.30 on its local network, but connections to the external address 192.0.2.10 fail. Use the simulated observations to locate the cause.",
+      "competencyIds": [
+        "linux.diagnose-no-route"
+      ],
+      "explanation": "Only the connected 192.168.1.0/24 route exists. Without a default route, the kernel has no path for external destinations.",
+      "steps": [
+        {
+          "id": "read-table",
+          "prompt": "Which route matches the destination 192.0.2.10?",
+          "observation": "Simulated output from ip route show\n192.168.1.0/24 dev eth0 proto kernel scope link src 192.168.1.20",
+          "answer": {
+            "kind": "choice",
+            "options": [
+              {
+                "id": "connected",
+                "text": "The 192.168.1.0/24 route"
+              },
+              {
+                "id": "default",
+                "text": "The default route"
+              },
+              {
+                "id": "none",
+                "text": "No route matches"
+              }
+            ],
+            "correctOptionId": "none"
+          },
+          "onCorrect": {
+            "type": "continue",
+            "nextStepId": "confirm",
+            "feedback": "192.0.2.10 is outside 192.168.1.0/24 and the table has no default route. Confirm the kernel decision."
+          },
+          "onIncorrect": {
+            "type": "complete",
+            "success": false,
+            "feedback": "Compare the destination with the prefix 192.168.1.0/24 and look for a line that starts with default."
+          }
+        },
+        {
+          "id": "confirm",
+          "prompt": "Explain the result and the configuration change that would restore external reachability.",
+          "observation": "Simulated output from ip route get 192.0.2.10\nRTNETLINK answers: Network is unreachable",
+          "answer": {
+            "kind": "self-assessed",
+            "rubric": [
+              "State that the host has no default route, so no route matches 192.0.2.10.",
+              "Propose adding a default route through the local gateway, for example ip route add default via 192.168.1.1, and making it persistent in the network configuration."
+            ]
+          },
+          "onCorrect": {
+            "type": "complete",
+            "success": true,
+            "feedback": "The missing default route explains the failure; local traffic still works through the connected route."
+          },
+          "onIncorrect": {
+            "type": "complete",
+            "success": false,
+            "feedback": "Network is unreachable means the kernel found no route. Relate it to the missing default line."
+          }
+        }
+      ]
     }
   ],
   "procedures": [
@@ -2636,6 +3236,113 @@
           "type": "worked-example",
           "commandId": "linux.kill",
           "exampleId": "force"
+        }
+      ]
+    },
+    {
+      "id": "linux.addresses-routes",
+      "title": "Addresses and routes",
+      "moduleId": "linux.networking",
+      "position": 1,
+      "difficulty": "foundation",
+      "estimatedMinutes": 15,
+      "objectives": [
+        "Identify the address, prefix length and state of an interface.",
+        "Determine which route and gateway the kernel uses for a destination.",
+        "Explain the effect of a missing default route."
+      ],
+      "prerequisiteIds": [],
+      "competencyIds": [
+        "linux.read-addresses",
+        "linux.read-routes",
+        "linux.diagnose-no-route"
+      ],
+      "conceptIds": [
+        "linux.cidr-prefix",
+        "linux.default-route"
+      ],
+      "commandIds": [
+        "linux.ip"
+      ],
+      "exerciseIds": [
+        "linux.practice-ip-brief",
+        "linux.fill-addr-device",
+        "linux.interpret-prefix",
+        "linux.interpret-default-route",
+        "linux.correct-route-get",
+        "linux.recall-ip-default",
+        "linux.diagnose-no-default"
+      ],
+      "sections": [
+        {
+          "type": "text",
+          "text": "When a host cannot reach a destination, confirm first that the interface holds the expected address, then which route the kernel selects. Terminal results in this lesson are simulated excerpts."
+        },
+        {
+          "type": "concept",
+          "conceptId": "linux.cidr-prefix"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.ip",
+          "exampleId": "addr-show"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.ip",
+          "exampleId": "brief"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.practice-ip-brief"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.ip",
+          "exampleId": "device-ipv4"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.fill-addr-device"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.interpret-prefix"
+        },
+        {
+          "type": "concept",
+          "conceptId": "linux.default-route"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.ip",
+          "exampleId": "route-show"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.interpret-default-route"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.ip",
+          "exampleId": "default"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.recall-ip-default"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.ip",
+          "exampleId": "route-get"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.correct-route-get"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.diagnose-no-default"
         }
       ]
     }
