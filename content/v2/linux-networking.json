@@ -14,6 +14,15 @@
       "lessonIds": [
         "linux.socket-inspection"
       ]
+    },
+    {
+      "id": "linux.processes",
+      "title": "Processes",
+      "description": "Inspect running processes, find them by name and control them with signals.",
+      "position": 1,
+      "lessonIds": [
+        "linux.process-inspection"
+      ]
     }
   ],
   "competencies": [
@@ -41,6 +50,24 @@
       "id": "linux.diagnose-local-api",
       "title": "Diagnose an inaccessible service",
       "outcome": "Combine socket and ownership evidence to explain why a service intended for local use is available only on loopback."
+    },
+    {
+      "id": "linux.list-processes",
+      "title": "List processes",
+      "outcome": "List running processes and select the columns needed to identify a process and its parent.",
+      "prerequisiteIds": []
+    },
+    {
+      "id": "linux.find-process-by-name",
+      "title": "Find processes by name",
+      "outcome": "Locate process IDs by name, exact name or full command line.",
+      "prerequisiteIds": []
+    },
+    {
+      "id": "linux.signal-process",
+      "title": "Signal a process",
+      "outcome": "Send the appropriate signal to the correct process and explain the default termination signal.",
+      "prerequisiteIds": []
     }
   ],
   "concepts": [
@@ -108,6 +135,30 @@
         "linux.ss-manual",
         "linux.lsof-manual"
       ]
+    },
+    {
+      "id": "linux.process",
+      "title": "Process",
+      "explanation": "A process is a running instance of a program. The kernel identifies it by a process ID (PID) and records the PID of the process that created it as the parent process ID (PPID).",
+      "example": "An nginx master process with PID 4310 starts worker processes whose PPID is 4310.",
+      "misconceptions": [
+        "A process name is not unique. Several processes can share a name, so confirm the PID before acting on one."
+      ],
+      "sourceIds": [
+        "linux.ps-manual"
+      ]
+    },
+    {
+      "id": "linux.signal",
+      "title": "Signal",
+      "explanation": "A signal is an asynchronous notification delivered to a process. SIGTERM requests an orderly shutdown that the process can handle; SIGKILL terminates the process immediately and cannot be caught or ignored.",
+      "example": "kill 4310 sends SIGTERM, which lets the service close connections before it exits.",
+      "misconceptions": [
+        "kill does not always terminate a process. It sends a signal, and the default signal is TERM, not KILL."
+      ],
+      "sourceIds": [
+        "linux.kill-manual"
+      ]
     }
   ],
   "sources": [
@@ -124,6 +175,30 @@
       "title": "lsof(8)",
       "url": "https://raw.githubusercontent.com/lsof-org/lsof/4.99.4/Lsof.8",
       "version": "lsof 4.99.4",
+      "platform": "Linux",
+      "verifiedOn": "2026-11-29"
+    },
+    {
+      "id": "linux.ps-manual",
+      "title": "procps-ng ps(1)",
+      "url": "https://gitlab.com/procps-ng/procps/-/raw/v4.0.4/man/ps.1",
+      "version": "procps-ng 4.0.4",
+      "platform": "Linux",
+      "verifiedOn": "2026-11-29"
+    },
+    {
+      "id": "linux.pgrep-manual",
+      "title": "procps-ng pgrep(1)",
+      "url": "https://gitlab.com/procps-ng/procps/-/raw/v4.0.4/man/pgrep.1",
+      "version": "procps-ng 4.0.4",
+      "platform": "Linux",
+      "verifiedOn": "2026-11-29"
+    },
+    {
+      "id": "linux.kill-manual",
+      "title": "procps-ng kill(1)",
+      "url": "https://gitlab.com/procps-ng/procps/-/raw/v4.0.4/man/kill.1",
+      "version": "procps-ng 4.0.4",
       "platform": "Linux",
       "verifiedOn": "2026-11-29"
     }
@@ -975,6 +1050,782 @@
           "decision": "Select the address, port and LISTEN state, then read the PID and descriptor."
         }
       ]
+    },
+    {
+      "id": "linux.ps",
+      "name": "ps",
+      "summary": "Report a snapshot of current processes.",
+      "synopsis": "ps [options]",
+      "defaultBehavior": "Without options, lists only processes associated with the current terminal and the current effective user.",
+      "description": "Use ps to take a point-in-time view of processes, their parents, states and command lines. Select processes with -e, -p or -C and choose the columns with -o.",
+      "platform": "Linux",
+      "version": "procps-ng 4.0.4",
+      "flags": [
+        {
+          "id": "every",
+          "forms": [
+            "-e",
+            "-A"
+          ],
+          "purpose": "Select every process.",
+          "defaultBehavior": "Only processes of the current terminal are selected.",
+          "whenToUse": "When the process may belong to another terminal or to a service.",
+          "examples": [
+            "ps -e"
+          ],
+          "interactions": [],
+          "constraints": []
+        },
+        {
+          "id": "full",
+          "forms": [
+            "-f"
+          ],
+          "purpose": "Use the full-format listing, including UID, PPID, start time and command line.",
+          "defaultBehavior": "A short listing with PID, TTY, TIME and CMD.",
+          "whenToUse": "When the parent process or full command line matters.",
+          "examples": [
+            "ps -ef"
+          ],
+          "interactions": [],
+          "constraints": []
+        },
+        {
+          "id": "format",
+          "forms": [
+            "-o"
+          ],
+          "argumentId": "columns",
+          "purpose": "Display only the listed columns.",
+          "defaultBehavior": "The columns of the selected listing format.",
+          "whenToUse": "When a focused view with specific columns is required.",
+          "examples": [
+            "ps -o pid,ppid,stat,cmd"
+          ],
+          "interactions": [],
+          "constraints": []
+        },
+        {
+          "id": "pid",
+          "forms": [
+            "-p",
+            "--pid"
+          ],
+          "argumentId": "pid-list",
+          "purpose": "Select processes by PID.",
+          "defaultBehavior": "No selection by PID.",
+          "whenToUse": "When the PID is already known.",
+          "examples": [
+            "ps -p 4317"
+          ],
+          "interactions": [],
+          "constraints": []
+        },
+        {
+          "id": "command",
+          "forms": [
+            "-C"
+          ],
+          "argumentId": "name-list",
+          "purpose": "Select processes by command name.",
+          "defaultBehavior": "No selection by name.",
+          "whenToUse": "When the program name is known but the PID is not.",
+          "examples": [
+            "ps -C sleep"
+          ],
+          "interactions": [],
+          "constraints": []
+        },
+        {
+          "id": "sort",
+          "forms": [
+            "--sort"
+          ],
+          "argumentId": "sort-key",
+          "purpose": "Order the output by one or more keys; a leading minus sign sorts in descending order.",
+          "defaultBehavior": "Output is ordered by PID.",
+          "whenToUse": "When looking for the processes using the most memory or CPU.",
+          "examples": [
+            "ps -eo pid,%mem,cmd --sort=-%mem"
+          ],
+          "interactions": [],
+          "constraints": []
+        }
+      ],
+      "arguments": [
+        {
+          "id": "columns",
+          "syntax": "COLUMN[,COLUMN...]",
+          "format": "A comma-separated list of format specifiers.",
+          "acceptedValues": [
+            "pid",
+            "ppid",
+            "stat",
+            "etime",
+            "%cpu",
+            "%mem",
+            "cmd"
+          ],
+          "required": false,
+          "examples": [
+            "pid,ppid,stat,cmd"
+          ]
+        },
+        {
+          "id": "pid-list",
+          "syntax": "PID[,PID...]",
+          "format": "One or more process IDs separated by commas.",
+          "acceptedValues": [],
+          "required": false,
+          "examples": [
+            "4317"
+          ]
+        },
+        {
+          "id": "name-list",
+          "syntax": "NAME[,NAME...]",
+          "format": "One or more command names separated by commas.",
+          "acceptedValues": [],
+          "required": false,
+          "examples": [
+            "sleep"
+          ]
+        },
+        {
+          "id": "sort-key",
+          "syntax": "[+|-]KEY[,[+|-]KEY...]",
+          "format": "Format specifiers used as sort keys.",
+          "acceptedValues": [],
+          "required": false,
+          "examples": [
+            "-%mem"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "id": "every-full",
+          "title": "List every process in full format",
+          "scenario": "A service was started by systemd and is not attached to the current terminal.",
+          "command": "ps -ef",
+          "tokens": [
+            {
+              "type": "flag",
+              "id": "every",
+              "token": "-e",
+              "explanation": "Selects every process."
+            },
+            {
+              "type": "flag",
+              "id": "full",
+              "token": "-f",
+              "explanation": "Adds UID, PPID, start time and the full command line."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "UID          PID    PPID  C STIME TTY          TIME CMD\nroot           1       0  0 20:00 ?        00:00:00 /sbin/init\nroot        4317       1  0 20:01 ?        00:00:00 sleep 300"
+          },
+          "interpretation": "The sleep process has PID 4317 and was started by PID 1. The question mark in TTY shows it has no controlling terminal.",
+          "difficulty": "foundation",
+          "risks": []
+        },
+        {
+          "id": "columns",
+          "title": "Select columns for one PID",
+          "scenario": "The PID is known and only its parent, state and command are needed.",
+          "command": "ps -o pid,ppid,stat,cmd -p 4317",
+          "tokens": [
+            {
+              "type": "flag",
+              "id": "format",
+              "token": "-o",
+              "explanation": "Selects the output columns."
+            },
+            {
+              "type": "argument",
+              "id": "columns",
+              "token": "pid,ppid,stat,cmd",
+              "explanation": "PID, parent PID, process state and command line."
+            },
+            {
+              "type": "flag",
+              "id": "pid",
+              "token": "-p",
+              "explanation": "Selects a process by PID."
+            },
+            {
+              "type": "argument",
+              "id": "pid-list",
+              "token": "4317",
+              "explanation": "The PID to report."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "    PID    PPID STAT CMD\n   4317       1 S    sleep 300"
+          },
+          "interpretation": "STAT S means the process is sleeping and waiting for an event, which is the normal state for an idle program.",
+          "difficulty": "intermediate",
+          "risks": []
+        },
+        {
+          "id": "by-name",
+          "title": "Select processes by command name",
+          "scenario": "The program name is known and its running time is required.",
+          "command": "ps -C sleep -o pid,etime,cmd",
+          "tokens": [
+            {
+              "type": "flag",
+              "id": "command",
+              "token": "-C",
+              "explanation": "Selects processes by command name."
+            },
+            {
+              "type": "argument",
+              "id": "name-list",
+              "token": "sleep",
+              "explanation": "The command name to match."
+            },
+            {
+              "type": "flag",
+              "id": "format",
+              "token": "-o",
+              "explanation": "Selects the output columns."
+            },
+            {
+              "type": "argument",
+              "id": "columns",
+              "token": "pid,etime,cmd",
+              "explanation": "PID, elapsed time since start and command line."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "    PID     ELAPSED CMD\n   4317       02:14 sleep 300"
+          },
+          "interpretation": "ELAPSED shows the process has run for two minutes and fourteen seconds, which helps distinguish a fresh restart from a long-running instance.",
+          "difficulty": "intermediate",
+          "risks": []
+        },
+        {
+          "id": "sort-memory",
+          "title": "Sort every process by memory use",
+          "scenario": "The host is short of memory and the largest consumers must be identified.",
+          "command": "ps -eo pid,%cpu,%mem,cmd --sort=-%mem",
+          "tokens": [
+            {
+              "type": "flag",
+              "id": "every",
+              "token": "-e",
+              "explanation": "Selects every process."
+            },
+            {
+              "type": "flag",
+              "id": "format",
+              "token": "-o",
+              "explanation": "Selects the output columns; combined with -e as -eo."
+            },
+            {
+              "type": "argument",
+              "id": "columns",
+              "token": "pid,%cpu,%mem,cmd",
+              "explanation": "PID, CPU share, memory share and command line."
+            },
+            {
+              "type": "flag",
+              "id": "sort",
+              "token": "--sort=-%mem",
+              "explanation": "Sorts by memory share in descending order."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "    PID %CPU %MEM CMD\n   2210  3.1 41.7 /usr/bin/java -jar app.jar\n   4310  0.0  1.2 nginx: master process /usr/sbin/nginx"
+          },
+          "interpretation": "The Java process holds about 42 percent of physical memory and is the first candidate to investigate.",
+          "difficulty": "advanced",
+          "risks": []
+        }
+      ],
+      "pitfalls": [
+        "Plain ps shows only processes of the current terminal. Add -e to see services.",
+        "The ps output is a snapshot. A PID can be reused after a process exits, so confirm it immediately before acting.",
+        "BSD-style options such as ps aux are written without a dash and use different columns from ps -ef."
+      ],
+      "conceptIds": [
+        "linux.process"
+      ],
+      "sourceIds": [
+        "linux.ps-manual"
+      ],
+      "useCases": [
+        {
+          "situation": "A service is reported as running, but its port is not open.",
+          "decision": "Confirm the process exists with ps -C and read its command line."
+        },
+        {
+          "situation": "Several worker processes have the same name.",
+          "decision": "Read the PPID column to find the parent that controls them."
+        },
+        {
+          "situation": "The host is short of memory.",
+          "decision": "Sort every process by %mem in descending order."
+        }
+      ],
+      "exampleCountRationale": "Starter lesson for the mobile pilot; the examples cover selection, columns and sorting, and will be extended in a later revision."
+    },
+    {
+      "id": "linux.pgrep",
+      "name": "pgrep",
+      "summary": "Look up processes by name and other attributes.",
+      "synopsis": "pgrep [options] pattern",
+      "defaultBehavior": "Prints the PID of each process whose name matches the pattern as an extended regular expression.",
+      "description": "Use pgrep to resolve a process name to PIDs before inspecting or signalling it. Restrict matches with -x, -u or -f to avoid selecting unrelated processes.",
+      "platform": "Linux",
+      "version": "procps-ng 4.0.4",
+      "flags": [
+        {
+          "id": "list-full",
+          "forms": [
+            "-a",
+            "--list-full"
+          ],
+          "purpose": "List the full command line as well as the process ID.",
+          "defaultBehavior": "Only PIDs are printed.",
+          "whenToUse": "When several matches must be told apart.",
+          "examples": [
+            "pgrep -a sleep"
+          ],
+          "interactions": [],
+          "constraints": []
+        },
+        {
+          "id": "exact",
+          "forms": [
+            "-x",
+            "--exact"
+          ],
+          "purpose": "Match only processes whose name exactly matches the pattern.",
+          "defaultBehavior": "The pattern matches any part of the name.",
+          "whenToUse": "When a short pattern would also match other names.",
+          "examples": [
+            "pgrep -x sleep"
+          ],
+          "interactions": [
+            "With -f, the exact match applies to the full command line."
+          ],
+          "constraints": []
+        },
+        {
+          "id": "euid",
+          "forms": [
+            "-u",
+            "--euid"
+          ],
+          "argumentId": "user",
+          "purpose": "Match only processes whose effective user ID is listed.",
+          "defaultBehavior": "Processes of every user are matched.",
+          "whenToUse": "When the same program runs under several accounts.",
+          "examples": [
+            "pgrep -u root sleep"
+          ],
+          "interactions": [],
+          "constraints": []
+        },
+        {
+          "id": "full",
+          "forms": [
+            "-f",
+            "--full"
+          ],
+          "purpose": "Match the pattern against the full command line instead of the process name.",
+          "defaultBehavior": "Only the process name is matched.",
+          "whenToUse": "When processes share a name and differ in their arguments.",
+          "examples": [
+            "pgrep -f 'sleep 300'"
+          ],
+          "interactions": [],
+          "constraints": []
+        }
+      ],
+      "arguments": [
+        {
+          "id": "pattern",
+          "syntax": "pattern",
+          "format": "An extended regular expression matched against the process name or command line.",
+          "acceptedValues": [],
+          "required": true,
+          "examples": [
+            "sleep",
+            "'sleep 300'"
+          ]
+        },
+        {
+          "id": "user",
+          "syntax": "USER[,USER...]",
+          "format": "User names or numeric user IDs separated by commas.",
+          "acceptedValues": [],
+          "required": false,
+          "examples": [
+            "root"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "id": "name",
+          "title": "Find PIDs by name",
+          "scenario": "The PID of a running program is required.",
+          "command": "pgrep sleep",
+          "tokens": [
+            {
+              "type": "argument",
+              "id": "pattern",
+              "token": "sleep",
+              "explanation": "The pattern matched against process names."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "4317"
+          },
+          "interpretation": "One process matches, and its PID is 4317. No output and exit status 1 would mean no match.",
+          "difficulty": "foundation",
+          "risks": []
+        },
+        {
+          "id": "list-full",
+          "title": "Show the command line of each match",
+          "scenario": "Matches must be told apart by their arguments.",
+          "command": "pgrep -a sleep",
+          "tokens": [
+            {
+              "type": "flag",
+              "id": "list-full",
+              "token": "-a",
+              "explanation": "Prints the full command line after each PID."
+            },
+            {
+              "type": "argument",
+              "id": "pattern",
+              "token": "sleep",
+              "explanation": "The pattern matched against process names."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "4317 sleep 300"
+          },
+          "interpretation": "The command line confirms which instance PID 4317 is before it is signalled.",
+          "difficulty": "foundation",
+          "risks": []
+        },
+        {
+          "id": "exact-user",
+          "title": "Match an exact name for one user",
+          "scenario": "The same program runs under several accounts.",
+          "command": "pgrep -u root -x -a sleep",
+          "tokens": [
+            {
+              "type": "flag",
+              "id": "euid",
+              "token": "-u",
+              "explanation": "Restricts matches by effective user."
+            },
+            {
+              "type": "argument",
+              "id": "user",
+              "token": "root",
+              "explanation": "The user to match."
+            },
+            {
+              "type": "flag",
+              "id": "exact",
+              "token": "-x",
+              "explanation": "Requires the whole name to match."
+            },
+            {
+              "type": "flag",
+              "id": "list-full",
+              "token": "-a",
+              "explanation": "Prints the full command line."
+            },
+            {
+              "type": "argument",
+              "id": "pattern",
+              "token": "sleep",
+              "explanation": "The exact process name."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "4317 sleep 300"
+          },
+          "interpretation": "Only the root-owned sleep process matches; processes such as sleepd would be excluded by -x.",
+          "difficulty": "intermediate",
+          "risks": []
+        },
+        {
+          "id": "full-match",
+          "title": "Match the full command line",
+          "scenario": "Several processes share a name and differ only in their arguments.",
+          "command": "pgrep -f 'sleep 300'",
+          "tokens": [
+            {
+              "type": "flag",
+              "id": "full",
+              "token": "-f",
+              "explanation": "Matches against the full command line."
+            },
+            {
+              "type": "argument",
+              "id": "pattern",
+              "token": "'sleep 300'",
+              "explanation": "The quoted command line to match."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "4317"
+          },
+          "interpretation": "Only the process started with the argument 300 matches. A broad -f pattern can also match the shell that launched it, so keep it specific.",
+          "difficulty": "advanced",
+          "risks": [
+            "A loose -f pattern can match unrelated processes; review the matches with -a before signalling them."
+          ]
+        }
+      ],
+      "pitfalls": [
+        "The pattern is a regular expression matched anywhere in the name, so pgrep ssh also matches sshd.",
+        "Process names are truncated to 15 characters; use -f to match longer names.",
+        "pgrep exits with status 1 when nothing matches, which scripts must handle."
+      ],
+      "conceptIds": [
+        "linux.process"
+      ],
+      "sourceIds": [
+        "linux.pgrep-manual"
+      ],
+      "useCases": [
+        {
+          "situation": "A PID is needed to inspect a service.",
+          "decision": "Resolve the name with pgrep -a and confirm the command line."
+        },
+        {
+          "situation": "A short name matches several programs.",
+          "decision": "Add -x to require an exact name."
+        },
+        {
+          "situation": "The same program runs for several users.",
+          "decision": "Restrict the match with -u."
+        }
+      ],
+      "exampleCountRationale": "Starter lesson for the mobile pilot; the examples cover name, exact, user and full command line matching."
+    },
+    {
+      "id": "linux.kill",
+      "name": "kill",
+      "summary": "Send a signal to a process.",
+      "synopsis": "kill [-signal|-s signal] pid...",
+      "defaultBehavior": "Sends the TERM signal to each listed PID.",
+      "description": "Use kill to send a signal to a known PID. Start with the default TERM signal so the process can shut down cleanly, and reserve KILL for a process that does not respond.",
+      "platform": "Linux",
+      "version": "procps-ng 4.0.4",
+      "flags": [
+        {
+          "id": "list",
+          "forms": [
+            "-l",
+            "--list"
+          ],
+          "purpose": "List signal names, or convert between a signal name and number.",
+          "defaultBehavior": "A signal is sent.",
+          "whenToUse": "When the name or number of a signal is needed.",
+          "examples": [
+            "kill -l",
+            "kill -l 15"
+          ],
+          "interactions": [],
+          "constraints": []
+        },
+        {
+          "id": "signal",
+          "forms": [
+            "-SIGNAL",
+            "-s"
+          ],
+          "argumentId": "signal-name",
+          "purpose": "Select the signal to send by name or number.",
+          "defaultBehavior": "TERM is sent.",
+          "whenToUse": "When a signal other than TERM is required, or to state TERM explicitly.",
+          "examples": [
+            "kill -TERM 4317",
+            "kill -s KILL 4317"
+          ],
+          "interactions": [],
+          "constraints": []
+        }
+      ],
+      "arguments": [
+        {
+          "id": "pid",
+          "syntax": "pid...",
+          "format": "One or more process IDs.",
+          "acceptedValues": [],
+          "required": true,
+          "examples": [
+            "4317"
+          ]
+        },
+        {
+          "id": "signal-name",
+          "syntax": "SIGNAL",
+          "format": "A signal name with or without the SIG prefix, or its number.",
+          "acceptedValues": [
+            "TERM",
+            "KILL",
+            "HUP",
+            "INT"
+          ],
+          "required": false,
+          "examples": [
+            "TERM",
+            "KILL"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "id": "list",
+          "title": "List signal names",
+          "scenario": "The available signal names must be confirmed.",
+          "command": "kill -l",
+          "tokens": [
+            {
+              "type": "flag",
+              "id": "list",
+              "token": "-l",
+              "explanation": "Lists signal names."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "HUP INT QUIT ILL TRAP ABRT BUS FPE KILL USR1 SEGV USR2 PIPE ALRM TERM STKFLT\nCHLD CONT STOP TSTP TTIN TTOU URG XCPU XFSZ VTALRM PROF WINCH POLL PWR SYS"
+          },
+          "interpretation": "TERM and KILL both appear; TERM is the default, so it is the signal sent when none is named.",
+          "difficulty": "foundation",
+          "risks": []
+        },
+        {
+          "id": "default",
+          "title": "Request an orderly shutdown",
+          "scenario": "A process with PID 4317 must stop.",
+          "command": "kill 4317",
+          "tokens": [
+            {
+              "type": "argument",
+              "id": "pid",
+              "token": "4317",
+              "explanation": "The process to signal."
+            }
+          ],
+          "output": {
+            "type": "no-output"
+          },
+          "interpretation": "kill prints nothing on success. Confirm the result with ps -p 4317, which reports no process once it has exited.",
+          "difficulty": "foundation",
+          "risks": [
+            "Confirm the PID immediately before signalling; a PID can be reused."
+          ]
+        },
+        {
+          "id": "named",
+          "title": "Name the signal explicitly",
+          "scenario": "A runbook requires the signal to be stated.",
+          "command": "kill -TERM 4317",
+          "tokens": [
+            {
+              "type": "flag",
+              "id": "signal",
+              "token": "-TERM",
+              "explanation": "Sends the TERM signal, the same as the default."
+            },
+            {
+              "type": "argument",
+              "id": "pid",
+              "token": "4317",
+              "explanation": "The process to signal."
+            }
+          ],
+          "output": {
+            "type": "no-output"
+          },
+          "interpretation": "The effect is identical to kill 4317; naming the signal makes the intent explicit in scripts and records.",
+          "difficulty": "intermediate",
+          "risks": []
+        },
+        {
+          "id": "force",
+          "title": "Force termination",
+          "scenario": "The process ignored TERM and is still running after a reasonable wait.",
+          "command": "kill -s KILL 4317",
+          "tokens": [
+            {
+              "type": "flag",
+              "id": "signal",
+              "token": "-s",
+              "explanation": "Selects the signal by name."
+            },
+            {
+              "type": "argument",
+              "id": "signal-name",
+              "token": "KILL",
+              "explanation": "The signal that cannot be caught or ignored."
+            },
+            {
+              "type": "argument",
+              "id": "pid",
+              "token": "4317",
+              "explanation": "The process to signal."
+            }
+          ],
+          "output": {
+            "type": "no-output"
+          },
+          "interpretation": "The process ends immediately without cleanup; a waiting shell reports it as Killed with exit status 137.",
+          "difficulty": "advanced",
+          "risks": [
+            "KILL skips cleanup, so open files, locks or temporary data can be left inconsistent."
+          ]
+        }
+      ],
+      "pitfalls": [
+        "The default signal is TERM, not KILL; a process may handle TERM and take time to exit.",
+        "Sending KILL first prevents a clean shutdown.",
+        "Signalling a worker instead of its parent may only cause the parent to start a replacement."
+      ],
+      "conceptIds": [
+        "linux.signal"
+      ],
+      "sourceIds": [
+        "linux.kill-manual"
+      ],
+      "useCases": [
+        {
+          "situation": "A process must stop cleanly.",
+          "decision": "Send the default TERM signal and confirm with ps."
+        },
+        {
+          "situation": "A process ignores TERM.",
+          "decision": "After a reasonable wait, send KILL and record the reason."
+        },
+        {
+          "situation": "A multi-process service must stop.",
+          "decision": "Identify the parent with ps -o pid,ppid and signal the parent."
+        }
+      ],
+      "exampleCountRationale": "Starter lesson for the mobile pilot; kill has few options, and the examples cover listing, default, named and forced signals."
     }
   ],
   "exercises": [
@@ -1235,6 +2086,178 @@
           }
         }
       ]
+    },
+    {
+      "difficulty": "foundation",
+      "learningIds": [
+        "linux.process-inspection"
+      ],
+      "executionMode": "simulated",
+      "hints": [],
+      "id": "linux.practice-ps-every",
+      "type": "guided-typing",
+      "prompt": "Practice the full listing of every process by entering ps -ef.",
+      "competencyIds": [
+        "linux.list-processes"
+      ],
+      "explanation": "The -e option selects every process and -f adds the parent PID and full command line.",
+      "answer": {
+        "canonical": "ps -ef",
+        "alternatives": [],
+        "normalization": "trim"
+      }
+    },
+    {
+      "difficulty": "intermediate",
+      "learningIds": [
+        "linux.process-inspection"
+      ],
+      "executionMode": "simulated",
+      "hints": [],
+      "id": "linux.recall-ps-columns",
+      "type": "command-recall",
+      "prompt": "Using ps, show only the PID, PPID, STAT and CMD columns for PID 4317.",
+      "competencyIds": [
+        "linux.list-processes"
+      ],
+      "explanation": "The -o option selects the columns and -p selects the process by PID.",
+      "answer": {
+        "canonical": "ps -o pid,ppid,stat,cmd -p 4317",
+        "alternatives": [
+          "ps -p 4317 -o pid,ppid,stat,cmd"
+        ],
+        "normalization": "trim"
+      }
+    },
+    {
+      "difficulty": "foundation",
+      "learningIds": [
+        "linux.process-inspection"
+      ],
+      "executionMode": "simulated",
+      "hints": [],
+      "id": "linux.recall-pgrep-full-flag",
+      "type": "flag-recall",
+      "prompt": "Recall the pgrep option that prints the full command line next to each PID.",
+      "competencyIds": [
+        "linux.find-process-by-name"
+      ],
+      "explanation": "The -a option lists the full command line as well as the process ID.",
+      "answer": {
+        "canonical": "-a",
+        "alternatives": [
+          "--list-full"
+        ],
+        "normalization": "trim"
+      }
+    },
+    {
+      "difficulty": "intermediate",
+      "learningIds": [
+        "linux.process-inspection"
+      ],
+      "executionMode": "simulated",
+      "hints": [],
+      "id": "linux.recall-pgrep-exact",
+      "type": "command-recall",
+      "prompt": "Using pgrep, print the PID and full command line of processes named exactly nginx.",
+      "competencyIds": [
+        "linux.find-process-by-name"
+      ],
+      "explanation": "The -x option requires an exact name match and -a adds the command line.",
+      "answer": {
+        "canonical": "pgrep -a -x nginx",
+        "alternatives": [
+          "pgrep -x -a nginx",
+          "pgrep -ax nginx",
+          "pgrep -xa nginx"
+        ],
+        "normalization": "trim"
+      }
+    },
+    {
+      "difficulty": "foundation",
+      "learningIds": [
+        "linux.process-inspection"
+      ],
+      "executionMode": "simulated",
+      "hints": [],
+      "id": "linux.recall-kill-default-signal",
+      "type": "concept-recall",
+      "prompt": "Which signal does kill 4310 send?",
+      "competencyIds": [
+        "linux.signal-process"
+      ],
+      "explanation": "The default signal for kill is TERM, which requests an orderly shutdown.",
+      "answer": {
+        "kind": "choice",
+        "options": [
+          {
+            "id": "sighup",
+            "text": "SIGHUP"
+          },
+          {
+            "id": "sigint",
+            "text": "SIGINT"
+          },
+          {
+            "id": "sigterm",
+            "text": "SIGTERM"
+          },
+          {
+            "id": "sigkill",
+            "text": "SIGKILL"
+          }
+        ],
+        "correctOptionId": "sigterm"
+      }
+    },
+    {
+      "difficulty": "intermediate",
+      "learningIds": [
+        "linux.process-inspection"
+      ],
+      "executionMode": "simulated",
+      "hints": [],
+      "id": "linux.interpret-ps-parent",
+      "type": "output-interpretation",
+      "prompt": "Which PID should receive the signal to stop the whole nginx service?",
+      "competencyIds": [
+        "linux.list-processes",
+        "linux.signal-process"
+      ],
+      "explanation": "The worker has PPID 4310, so 4310 is the master process that controls the service. Signalling only the worker would let the master start a replacement.",
+      "observation": "Simulated output from ps -o pid,ppid,stat,cmd -C nginx\n    PID    PPID STAT CMD\n   4310       1 Ss   nginx: master process /usr/sbin/nginx\n   4311    4310 S    nginx: worker process",
+      "answer": {
+        "canonical": "4310",
+        "alternatives": [],
+        "normalization": "trim"
+      }
+    },
+    {
+      "difficulty": "intermediate",
+      "learningIds": [
+        "linux.process-inspection"
+      ],
+      "executionMode": "simulated",
+      "hints": [],
+      "id": "linux.recall-kill-term",
+      "type": "command-recall",
+      "prompt": "Using kill, send the TERM signal to PID 4310, naming the signal explicitly.",
+      "competencyIds": [
+        "linux.signal-process"
+      ],
+      "explanation": "A signal can be named after a dash or with -s; both forms send TERM.",
+      "answer": {
+        "canonical": "kill -TERM 4310",
+        "alternatives": [
+          "kill -s TERM 4310",
+          "kill -SIGTERM 4310",
+          "kill -s SIGTERM 4310",
+          "kill -15 4310"
+        ],
+        "normalization": "trim"
+      }
     }
   ],
   "procedures": [
@@ -1474,6 +2497,145 @@
         {
           "type": "practice",
           "exerciseId": "linux.diagnose-loopback"
+        }
+      ]
+    },
+    {
+      "id": "linux.process-inspection",
+      "title": "Process inspection",
+      "moduleId": "linux.processes",
+      "position": 0,
+      "difficulty": "foundation",
+      "estimatedMinutes": 15,
+      "objectives": [
+        "List running processes and identify a process and its parent.",
+        "Find process IDs by name with pgrep.",
+        "Stop a process with the appropriate signal."
+      ],
+      "prerequisiteIds": [],
+      "competencyIds": [
+        "linux.list-processes",
+        "linux.find-process-by-name",
+        "linux.signal-process"
+      ],
+      "conceptIds": [
+        "linux.process",
+        "linux.signal"
+      ],
+      "commandIds": [
+        "linux.ps",
+        "linux.pgrep",
+        "linux.kill"
+      ],
+      "exerciseIds": [
+        "linux.practice-ps-every",
+        "linux.recall-ps-columns",
+        "linux.recall-pgrep-full-flag",
+        "linux.recall-pgrep-exact",
+        "linux.recall-kill-default-signal",
+        "linux.interpret-ps-parent",
+        "linux.recall-kill-term"
+      ],
+      "sections": [
+        {
+          "type": "text",
+          "text": "Before stopping or restarting a service, confirm which process is running, which process started it and which signal is appropriate. Terminal results in this lesson are simulated excerpts."
+        },
+        {
+          "type": "concept",
+          "conceptId": "linux.process"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.ps",
+          "exampleId": "every-full"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.practice-ps-every"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.ps",
+          "exampleId": "columns"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.recall-ps-columns"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.ps",
+          "exampleId": "by-name"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.ps",
+          "exampleId": "sort-memory"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.pgrep",
+          "exampleId": "name"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.pgrep",
+          "exampleId": "list-full"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.recall-pgrep-full-flag"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.pgrep",
+          "exampleId": "exact-user"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.pgrep",
+          "exampleId": "full-match"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.recall-pgrep-exact"
+        },
+        {
+          "type": "concept",
+          "conceptId": "linux.signal"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.kill",
+          "exampleId": "list"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.kill",
+          "exampleId": "default"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.recall-kill-default-signal"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.kill",
+          "exampleId": "named"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.interpret-ps-parent"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.recall-kill-term"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.kill",
+          "exampleId": "force"
         }
       ]
     }

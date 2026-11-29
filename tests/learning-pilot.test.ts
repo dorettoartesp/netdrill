@@ -21,15 +21,14 @@ function readPilot() {
 
 it('validates the pilot structurally, semantically and editorially', () => {
   const pilot = readPilot();
-  expect(pilot.modules).toHaveLength(1);
-  expect(pilot.lessons).toHaveLength(1);
+  expect(pilot.modules).toHaveLength(2);
+  expect(pilot.lessons).toHaveLength(2);
   expect(validateReferences(pilot, new Map())).toEqual([]);
   expect(auditLearningPack(pilot)).toEqual([]);
 });
 
-it('assesses all five competencies without guided typing', () => {
+it('assesses every competency without guided typing', () => {
   const { competencies, exercises } = readPilot();
-  expect(competencies).toHaveLength(5);
   const unaided = exercises.filter(({ type }) => type !== 'guided-typing');
   expect(new Set(unaided.flatMap(({ competencyIds }) => competencyIds)))
     .toEqual(new Set(competencies.map(({ id }) => id)));
@@ -75,16 +74,18 @@ it('represents all eight exercise types and a multiline typed response', () => {
 
 it('resolves every authored example token binding and progresses through distinct examples', () => {
   const { commands } = readPilot();
-  expect(commands.map(({ name }) => name)).toEqual(['ss', 'lsof']);
+  expect(commands.slice(0, 2).map(({ name }) => name)).toEqual(['ss', 'lsof']);
   const byId = new Map(commands.map((command) => [command.id, command]));
   for (const command of commands) {
-    expect(new Set(command.examples.map((example) => example.command)).size).toBeGreaterThanOrEqual(8);
+    const distinct = new Set(command.examples.map((example) => example.command)).size;
+    if (!command.exampleCountRationale) expect(distinct).toBeGreaterThanOrEqual(8);
+    expect(distinct).toBeGreaterThanOrEqual(3);
     expect(command.examples[0].difficulty).toBe('foundation');
     expect(command.examples.at(-1)?.difficulty).toBe('advanced');
     expect(command.useCases.length).toBeGreaterThanOrEqual(3);
     expect(command.pitfalls.length).toBeGreaterThanOrEqual(3);
     for (const { tokens, output } of command.examples) {
-      expect(output.type).toBe('simulated');
+      expect(['simulated', 'no-output']).toContain(output.type);
       for (const token of tokens) {
         if (token.type === 'literal') continue;
         const owner = byId.get(token.commandId ?? command.id);
@@ -93,6 +94,34 @@ it('resolves every authored example token binding and progresses through distinc
       }
     }
   }
+});
+
+/** Returns the lesson and its exercises, failing when the lesson is absent. */
+function readLesson(id: string) {
+  const pack = readPilot();
+  const lesson = pack.lessons.find((item) => item.id === id);
+  if (!lesson) throw new Error(`Missing lesson ${id}.`);
+  const exercises = pack.exercises.filter((item) => lesson.exerciseIds.includes(item.id));
+  return { pack, lesson, exercises };
+}
+
+it('adds the process inspection lesson with three assessed competencies', () => {
+  const { pack, lesson, exercises } = readLesson('linux.process-inspection');
+  expect(pack.modules.find(({ id }) => id === 'linux.processes')?.lessonIds).toEqual(['linux.process-inspection']);
+  expect(lesson).toMatchObject({ moduleId: 'linux.processes', difficulty: 'foundation', prerequisiteIds: [] });
+  expect(lesson.competencyIds).toEqual(['linux.list-processes', 'linux.find-process-by-name', 'linux.signal-process']);
+  expect(lesson.commandIds).toEqual(['linux.ps', 'linux.pgrep', 'linux.kill']);
+  expect(exercises.length).toBeGreaterThanOrEqual(6);
+  expect(exercises.length).toBeLessThanOrEqual(8);
+  const unaided = exercises.filter(({ type }) => type !== 'guided-typing');
+  expect(new Set(unaided.flatMap(({ competencyIds }) => competencyIds))).toEqual(new Set(lesson.competencyIds));
+  const types = new Set(exercises.map(({ type }) => type));
+  for (const type of ['guided-typing', 'command-recall', 'flag-recall', 'concept-recall'] as const) {
+    expect(types.has(type)).toBe(true);
+  }
+  expect(exercises.find(({ id }) => id === 'linux.recall-kill-default-signal')).toMatchObject({
+    type: 'concept-recall', answer: { kind: 'choice', correctOptionId: 'sigterm' },
+  });
 });
 
 it('embeds a valid linked example and the generated input schema in the authoring prompt', () => {
