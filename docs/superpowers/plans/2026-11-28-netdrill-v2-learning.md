@@ -6,7 +6,7 @@
 
 **Architecture:** Retain the Next.js application and libSQL database. Build the new learning domain under src/lib/learning with a versioned content contract, separate public and private exercise projections, deterministic assessment and recommendation services. Develop on an isolated branch, validate a complete vertical slice before switching production, and keep real execution out of scope.
 
-**Tech Stack:** Existing Next.js 14 App Router, React 18, TypeScript, Zod 4, libSQL/Turso, Tailwind CSS, Vitest, Vercel; no paid inference or external lab services.
+**Tech Stack:** Next.js App Router, React 18, TypeScript, Zod 4, libSQL/Turso, Tailwind CSS, Vitest, Vercel; no paid inference or external lab services.
 
 **Spec:** docs/superpowers/specs/2026-11-28-netdrill-v2-learning-design.md (approved in conversation on 2026-11-28).
 

@@ -5,7 +5,8 @@ import { AttemptError, getAttempt } from '@/lib/learning/attempts';
 import { withLearningCatalog } from '@/lib/learning/learner-catalog';
 
 /** Opens an authorized practice screen without serializing authored exercise bodies. */
-export default async function PracticePage({ searchParams }: { searchParams: { exercise?: string; attempt?: string; mode?: string } }) {
+export default async function PracticePage({ searchParams: queryParams }: { searchParams: Promise<{ exercise?: string; attempt?: string; mode?: string }> }) {
+  const searchParams = await queryParams;
   return withLearningCatalog(async (db) => {
     const review = searchParams.mode === 'review';
     const { rows } = await db.execute(`SELECT id, json_extract(body, '$.type') AS exercise_type

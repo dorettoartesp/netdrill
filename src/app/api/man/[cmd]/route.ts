@@ -13,7 +13,8 @@ export const dynamic = 'force-dynamic';
  * @param context - Route params; `cmd` is the document id.
  * @returns 200 with the entry, 404 when unknown, 500 with a generic message.
  */
-export async function GET(_req: NextRequest, { params }: { params: { cmd: string } }) {
+export async function GET(_req: NextRequest, { params: routeParams }: { params: Promise<{ cmd: string }> }) {
+  const params = await routeParams;
   if (!hasLearningSession(_req.cookies.get('netdrill_session')?.value)) {
     return NextResponse.json({ error: 'A valid session is required.' }, { status: 401 });
   }

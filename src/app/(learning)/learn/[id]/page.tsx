@@ -11,7 +11,9 @@ import { CommandAnatomy } from '@/components/learning/CommandAnatomy';
 import { ConceptDetail, ProcedureDetail } from '@/components/learning/ReferenceDetail';
 
 /** Loads public lesson content independently of progress on its recommended prerequisites. */
-export default async function LessonPage({ params, searchParams }: { params: { id: string }; searchParams: { example?: string } }) {
+export default async function LessonPage({ params: routeParams, searchParams: queryParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ example?: string }> }) {
+  const searchParams = await queryParams;
+  const params = await routeParams;
   return withLearningCatalog(async (db) => {
     const entry = await getLearningEntity(db, params.id);
     if (entry?.kind !== 'lesson') notFound();

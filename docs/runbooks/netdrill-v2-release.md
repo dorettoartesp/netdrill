@@ -36,4 +36,4 @@ For intentionally disposable targets, follow the [explicit learning reset proced
 
 ## Current candidate status
 
-The tested candidate passed local SQLite and disposable loopback libSQL HTTP rehearsal. The production-only dependency audit still reports one critical Next.js finding and one high severity PostCSS finding. Resolve these findings and repeat all release gates before any hosted publication.
+The tested candidate passed local SQLite and disposable loopback libSQL HTTP rehearsal. The candidate uses Next.js 15 and an audited PostCSS version. Run both `npm audit` and `npm audit --omit=dev` at release time, then repeat all release gates before hosted publication.

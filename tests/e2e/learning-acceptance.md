@@ -40,3 +40,10 @@ ORIGIN=http://localhost:3319 PW_MODULE="$PLAYWRIGHT_MODULE" \
 - A separate, initially empty loopback libSQL 0.24.32 server passed the browser acceptance sequence through the HTTP protocol. Post-run counts matched SQLite. This checks the client transport against a disposable server; it does not verify hosted HML networking, credentials or deployment configuration.
 - A disposable Debian 13 container with its network disabled ran all 16 published `ss` and `lsof` example forms against short-lived loopback fixtures. Verified iproute2 6.15.0 and lsof 4.99.4 in the container, in addition to the enrolled host verification versions. This was a maintainer check, not an application lab.
 - The production-only npm audit reported one critical Next.js finding and one high severity PostCSS finding. Remediation and a fresh audit remain release requirements. Hosted HML execution, owner acceptance and approved production cutover are pending.
+
+### Dependency remediation verification (2026-11-29)
+
+- Upgraded to Next.js 15.5.29 with PostCSS 8.5.34 and Vitest 4.1.12 with Vite 8.4.0. Full and production-only npm audits returned zero findings.
+- The framework build initially failed at its new asynchronous request-property boundary. After migrating request properties and cookies, the production build, type checking and `make check` passed with 356 tests. Kept JSX handling explicit in the Vitest configuration.
+- Re-ran the tracked Chromium acceptance against a newly seeded SQLite database on the upgraded production build. Signed login, six routes at all three widths, practice and retry, first review and replay, and reimport passed. Hosted HML is still pending.
+- Added page-entry authentication for the dotted legacy manual route before opening storage. The missing- and invalid-session regressions failed before the guard and passed afterward.

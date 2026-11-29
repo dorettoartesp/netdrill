@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { getDbClient } from '@/lib/db';
 import { runMigrations } from '@/lib/migrate';
 import { getDocument } from '@/lib/content/catalog';
+import { requirePageSession } from '@/lib/learning/page-session';
 import { ManualEntryView } from '@/components/manual/ManualEntryView';
 import { ChevronLeft } from 'lucide-react';
 
@@ -11,7 +12,9 @@ export const dynamic = 'force-dynamic';
 /**
  * Manual entry page for one uploaded command or procedure, addressed by document id (`/man/linux.ss`).
  */
-export default async function ManEntryPage({ params }: { params: { cmd: string } }) {
+export default async function ManEntryPage({ params: routeParams }: { params: Promise<{ cmd: string }> }) {
+  await requirePageSession();
+  const params = await routeParams;
   const id = decodeURIComponent(params.cmd ?? '').trim().toLowerCase();
   const db = getDbClient();
   await runMigrations(db);

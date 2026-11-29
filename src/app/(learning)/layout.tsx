@@ -4,8 +4,8 @@ import { LearningTheme } from '@/components/learning/LearningTheme';
 import './learning.css';
 
 /** Protects the learning pages and renders their common navigation. */
-export default function LearningLayout({ children }: { children: React.ReactNode }) {
-  requirePageSession();
+export default async function LearningLayout({ children }: { children: React.ReactNode }) {
+  await requirePageSession();
   return <LearningTheme>
     <main id="learning-main">{children}</main>
   </LearningTheme>;

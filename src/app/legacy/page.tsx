@@ -12,10 +12,10 @@ import { Terminal, PlusCircle } from 'lucide-react';
 export const dynamic = 'force-dynamic';
 
 interface HomePageProps {
-  searchParams?: {
+  searchParams?: Promise<{
     topics?: string;
     duration?: string;
-  };
+  }>;
 }
 
 /**
@@ -23,8 +23,9 @@ interface HomePageProps {
  * Displays the TopicSelector dashboard when no topics are chosen in the query string,
  * or boots the active StudySession when topics are selected.
  */
-export default async function HomePage({ searchParams }: HomePageProps) {
-  requirePageSession();
+export default async function HomePage({ searchParams: queryParams }: HomePageProps) {
+  const searchParams = await queryParams;
+  await requirePageSession();
   const db = getDbClient();
   await runMigrations(db);
 

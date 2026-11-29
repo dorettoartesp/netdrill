@@ -24,7 +24,7 @@ describe('manual API', () => {
   });
 
   it('GET /api/man/[id] returns the document without AI fields', async () => {
-    const res = await getEntry(new NextRequest('http://localhost/api/man/linux.ss', { headers: { cookie: `netdrill_session=${generateSessionToken()}` } }), { params: { cmd: 'linux.ss' } });
+    const res = await getEntry(new NextRequest('http://localhost/api/man/linux.ss', { headers: { cookie: `netdrill_session=${generateSessionToken()}` } }), { params: Promise.resolve({ cmd: 'linux.ss' }) });
     expect(res.status).toBe(200);
     const json = await res.json();
     expect(json.body.name).toBe('ss');
@@ -33,7 +33,7 @@ describe('manual API', () => {
   });
 
   it('GET /api/man/[id] returns 404 for unknown ids', async () => {
-    const res = await getEntry(new NextRequest('http://localhost/api/man/linux.nope', { headers: { cookie: `netdrill_session=${generateSessionToken()}` } }), { params: { cmd: 'linux.nope' } });
+    const res = await getEntry(new NextRequest('http://localhost/api/man/linux.nope', { headers: { cookie: `netdrill_session=${generateSessionToken()}` } }), { params: Promise.resolve({ cmd: 'linux.nope' }) });
     expect(res.status).toBe(404);
     expect(await res.json()).toEqual({ error: 'No manual entry found for this command.' });
   });

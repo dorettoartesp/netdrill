@@ -48,7 +48,7 @@ it('protects dotted page paths and rejects missing or forged sessions before rea
   expect((await POST(request('forged'))).status).toBe(401);
   for (const token of [undefined, 'forged']) {
     mocks.token = token;
-    await expect(LessonPage({ params: { id: lessonId }, searchParams: {} })).rejects.toThrow('NEXT_REDIRECT');
+    await expect(LessonPage({ params: Promise.resolve({ id: lessonId }), searchParams: Promise.resolve({}) })).rejects.toThrow('NEXT_REDIRECT');
   }
   expect(mocks.open).not.toHaveBeenCalled();
 });
@@ -58,7 +58,7 @@ it('renders a dotted advanced lesson without private answers and persists comple
   expect((await POST(request(mocks.token, 'linux.missing'))).status).toBe(404);
   expect((await POST(request(mocks.token, lessonId, 'invalid'))).status).toBe(400);
   expect((await POST(request(mocks.token))).status).toBe(200);
-  const html = renderToStaticMarkup(await LessonPage({ params: { id: lessonId }, searchParams: {} }));
+  const html = renderToStaticMarkup(await LessonPage({ params: Promise.resolve({ id: lessonId }), searchParams: Promise.resolve({}) }));
   expect(html).toContain('Advanced lesson');
   expect(html).toContain('/practice?exercise=linux.private');
   expect(html).toContain('Lesson completed.');

@@ -8,7 +8,9 @@ import { getReferenceResults } from '@/lib/learning/reference-results';
 import type { Command, LearningPack } from '@/lib/learning/content';
 
 /** Displays an authored reference entry and its supporting sources. */
-export default async function ReferenceEntry({ params, searchParams }: { params: { id: string }; searchParams: { q?: string } }) {
+export default async function ReferenceEntry({ params: routeParams, searchParams: queryParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ q?: string }> }) {
+  const searchParams = await queryParams;
+  const params = await routeParams;
   const query = typeof searchParams.q === 'string' ? searchParams.q : '';
   return withLearningCatalog(async (db) => {
     const entry = await getLearningEntity(db, params.id);

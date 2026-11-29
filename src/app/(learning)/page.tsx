@@ -7,8 +7,9 @@ import { recommendLesson } from '@/lib/learning/recommendations';
 import { withLearningCatalog } from '@/lib/learning/learner-catalog';
 
 /** Displays the learning dashboard and preserves bookmarked legacy sessions. */
-export default async function Home({ searchParams }: { searchParams?: { topics?: string; duration?: string } }) {
-  requirePageSession();
+export default async function Home({ searchParams: queryParams }: { searchParams?: Promise<{ topics?: string; duration?: string }> }) {
+  const searchParams = await queryParams;
+  await requirePageSession();
   if (searchParams?.topics) {
     redirect('/legacy?' + new URLSearchParams({ topics: searchParams.topics, duration: searchParams.duration ?? '15' }));
   }

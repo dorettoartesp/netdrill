@@ -1,7 +1,7 @@
 # Development Guide — NetDrill
 
 ## 1. Prerequisites
-- Node.js >= 20.x (Current LTS: v24.x)
+- Node.js 20.19+ on the 20.x line, or 22.12+ (24.x recommended)
 - npm >= 10.x
 - Make (GNU Make)
 - Git

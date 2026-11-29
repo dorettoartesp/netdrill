@@ -3,6 +3,6 @@ import { redirect } from 'next/navigation';
 import { hasLearningSession } from './session-auth';
 
 /** Redirects page requests without a valid signed NetDrill session. */
-export function requirePageSession(): void {
-  if (!hasLearningSession(cookies().get('netdrill_session')?.value)) redirect('/login');
+export async function requirePageSession(): Promise<void> {
+  if (!hasLearningSession((await cookies()).get('netdrill_session')?.value)) redirect('/login');
 }

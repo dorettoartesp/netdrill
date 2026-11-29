@@ -36,7 +36,7 @@ describe('Release authentication', () => {
 
   it.each(['', 'netdrill_session=invalid'])('rejects unsigned legacy API requests (%s)', async (cookie) => {
     const req = new NextRequest('http://localhost/api/legacy-probe', { headers: { cookie } });
-    const results = await Promise.all([upload(req), manual(req), entry(req, { params: { cmd: 'linux.ss' } }), progress(req), flag(req)]);
+    const results = await Promise.all([upload(req), manual(req), entry(req, { params: Promise.resolve({ cmd: 'linux.ss' }) }), progress(req), flag(req)]);
     expect(results.map(({ status }) => status)).toEqual([401, 401, 401, 401, 401]);
   });
 });

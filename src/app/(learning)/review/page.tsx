@@ -9,7 +9,8 @@ import { recommendLesson } from '@/lib/learning/recommendations';
 import { allocateMinutes, buildLearningSession, defaultAllocation } from '@/lib/learning/session';
 
 /** Shows an authorized preview of scheduled reviews and related study. */
-export default async function ReviewPage({ searchParams }: { searchParams: { topic?: string | string[]; duration?: string; review?: string; practice?: string; learn?: string } }) {
+export default async function ReviewPage({ searchParams: queryParams }: { searchParams: Promise<{ topic?: string | string[]; duration?: string; review?: string; practice?: string; learn?: string }> }) {
+  const searchParams = await queryParams;
   return withLearningCatalog(async db => {
     const now = new Date();
     const [topicEntities, competencies] = await Promise.all([

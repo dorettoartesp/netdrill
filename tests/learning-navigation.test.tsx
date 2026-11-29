@@ -10,6 +10,7 @@ import ImportPage from '@/app/(learning)/import/page';
 
 import LegacyHome from '@/app/legacy/page';
 import LegacyImport from '@/app/legacy/import/page';
+import LegacyManualEntry from '@/app/man/[cmd]/page';
 
 const { cookies, redirect } = vi.hoisted(() => ({
   cookies: vi.fn(),
@@ -49,19 +50,19 @@ it('keeps curriculum navigation available alongside a recommendation', () => {
   expect(html).toContain('href="/learn"');
 });
 
-it.each([undefined, 'invalid', 'expired'])('redirects legacy requests with session %s', session => {
+it.each([undefined, 'invalid', 'expired'])('redirects legacy requests with session %s', async session => {
   vi.stubEnv('SESSION_SECRET', 'test-only');
   const value = session === 'expired' ? generateSessionToken(undefined, -1) : session;
   cookies.mockReturnValue({ get: () => value === undefined ? undefined : { value } });
-  expect(() => LegacyLayout({ children: null })).toThrow('Redirect');
+  await expect(LegacyLayout({ children: null })).rejects.toThrow('Redirect');
   expect(redirect).toHaveBeenCalledWith('/login');
 });
 
-it('renders legacy content for a valid signed session', () => {
+it('renders legacy content for a valid signed session', async () => {
   vi.stubEnv('SESSION_SECRET', 'test-only');
   const get = vi.fn(() => ({ value: generateSessionToken() }));
   cookies.mockReturnValue({ get });
-  expect(LegacyLayout({ children: 'Legacy content' })).toBe('Legacy content');
+  expect(await LegacyLayout({ children: 'Legacy content' })).toBe('Legacy content');
   expect(get).toHaveBeenCalledWith('netdrill_session');
   expect(redirect).not.toHaveBeenCalled();
 });
@@ -69,30 +70,37 @@ it('renders legacy content for a valid signed session', () => {
 it('authenticates a legacy bookmark before redirecting without opening learning storage', async () => {
   const searchParams = { topics: 'linux,git', duration: '5' };
   cookies.mockReturnValue({ get: () => ({ value: 'invalid' }) });
-  await expect(Home({ searchParams })).rejects.toThrow('Redirect');
+  await expect(Home({ searchParams: Promise.resolve(searchParams) })).rejects.toThrow('Redirect');
   expect(redirect).toHaveBeenLastCalledWith('/login');
   expect(withLearningCatalog).not.toHaveBeenCalled();
 
   cookies.mockReturnValue({ get: () => ({ value: generateSessionToken() }) });
-  await expect(Home({ searchParams })).rejects.toThrow('Redirect');
+  await expect(Home({ searchParams: Promise.resolve(searchParams) })).rejects.toThrow('Redirect');
   expect(redirect).toHaveBeenLastCalledWith('/legacy?topics=linux%2Cgit&duration=5');
   expect(withLearningCatalog).not.toHaveBeenCalled();
 });
 
-it('authenticates the import page independently of its layout', () => {
+it('authenticates the import page independently of its layout', async () => {
   cookies.mockReturnValue({ get: () => ({ value: 'invalid' }) });
-  expect(() => ImportPage()).toThrow('Redirect');
+  await expect(ImportPage()).rejects.toThrow('Redirect');
   expect(redirect).toHaveBeenCalledWith('/login');
 
   cookies.mockReturnValue({ get: () => ({ value: generateSessionToken() }) });
-  expect(renderToStaticMarkup(ImportPage())).toContain('Import content');
+  expect(renderToStaticMarkup(await ImportPage())).toContain('Import content');
 });
 
 it('authenticates legacy page requests before reading storage or rendering authoring tools', async () => {
   cookies.mockReturnValue({ get: () => ({ value: 'invalid' }) });
-  await expect(LegacyHome({ searchParams: { topics: 'linux' } })).rejects.toThrow('Redirect');
-  expect(() => LegacyImport()).toThrow('Redirect');
+  await expect(LegacyHome({ searchParams: Promise.resolve({ topics: 'linux' }) })).rejects.toThrow('Redirect');
+  await expect(LegacyImport()).rejects.toThrow('Redirect');
   expect(redirect).toHaveBeenCalledTimes(2);
   expect(redirect).toHaveBeenLastCalledWith('/login');
+  expect(getDbClient).not.toHaveBeenCalled();
+});
+
+it.each([undefined, 'invalid'])('requires a signed session before loading a dotted legacy manual entry (%s)', async value => {
+  cookies.mockReturnValue({ get: () => value === undefined ? undefined : { value } });
+  await expect(LegacyManualEntry({ params: Promise.resolve({ cmd: 'linux.ss' }) })).rejects.toThrow('Redirect');
+  expect(redirect).toHaveBeenCalledWith('/login');
   expect(getDbClient).not.toHaveBeenCalled();
 });
