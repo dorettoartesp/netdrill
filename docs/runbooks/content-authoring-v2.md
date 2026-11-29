@@ -23,3 +23,7 @@ The command reads the JSON files in `content/v2/` in filename order and uses the
 ## Pilot verification
 
 The pilot references [iproute2 6.19.0 ss(8)](https://raw.githubusercontent.com/iproute2/iproute2/v6.19.0/man/man8/ss.8) and [lsof 4.99.4 lsof(8)](https://raw.githubusercontent.com/lsof-org/lsof/4.99.4/Lsof.8). All 16 command examples were checked on Linux with the corresponding installed versions using a short-lived Python process with a TCP listener, one established connection and a bound UDP socket. All endpoints were on IPv4 loopback. Verification substituted test-owned ports and the fixture PID and retained only fixture observations. The Docker daemon was unavailable and the user-mapped network namespace could not be created, so the check ran on the development host.
+
+## Starter lessons verification
+
+The process inspection and addresses and routes lessons reference [procps-ng 4.0.4](https://gitlab.com/procps-ng/procps/-/tree/v4.0.4/man) `ps(1)`, `pgrep(1)` and `kill(1)`, and [iproute2 6.15.0](https://github.com/iproute2/iproute2/tree/v6.15.0/man/man8) `ip-address(8)` and `ip-route(8)`. Every example command and accepted answer form was run in a disposable `debian:stable` container with those versions, against a short-lived `sleep` process owned by the container. The missing default route observation was reproduced by deleting the container's default route with the `NET_ADMIN` capability. Addresses, PIDs and gateway values in the pack are fixture substitutes, and all terminal output is labeled simulated.
