@@ -18,6 +18,7 @@ export function LearningTheme({ children }: { children: ReactNode }) {
     <a className="learning-skip" href="#learning-main">Skip to content</a>
     <header className="learning-header"><Link href="/">NetDrill</Link>
       <nav aria-label="Primary"><Link aria-current={pathname.startsWith('/learn') ? 'page' : undefined} href="/learn">Learn</Link>
+        <Link aria-current={pathname.startsWith('/practice') ? 'page' : undefined} href="/practice">Practice</Link>
         <Link aria-current={pathname.startsWith('/reference') ? 'page' : undefined} href="/reference">Reference</Link></nav>
     <button className="learning-theme" type="button" onClick={() => {
       const next = theme === 'dark' ? 'light' : 'dark';

@@ -71,3 +71,26 @@ Completed scheduled reviews grade an unaided success as 5 on the first attempt,
 an unsuccessful completed attempt receives 1, and explicit no recall receives 0.
 Guided, voluntary, incomplete, and manual assessments produce no scheduled
 review grade.
+
+### Attempts
+
+Signed learner sessions can fetch a blind preview with
+`GET /api/learning/exercises/:id`. Guided prompts are available only by starting
+a guided attempt. `POST /api/learning/attempts` accepts either
+`{ "operation": "start", "exerciseId": "...", "mode": "practice" }` or
+`{ "operation": "action", "attemptId": "...", "actionId": "...", "expectedVersion": 0, "action": { "type": "hint" } }`.
+The start mode is `guided`, `practice`, or `review`. Action types are `submit`,
+`hint`, `reveal`, `self-assess`, and `finish-no-recall`. Submissions carry
+a typed `response` with `{ "type": "text", "text": "..." }` or
+`{ "type": "choice", "optionId": "..." }`. Attempt and action identifiers are UUIDs.
+Requests over 100,000 UTF-8 bytes return 413. Invalid and unknown inputs return
+400 and 404 respectively. A stale version or superseded review cycle returns 409.
+
+The response is the committed public snapshot. Read it after reload with
+`GET /api/learning/attempts?id=<attempt-id>`. Session authentication applies
+to all operations and responses are not cacheable. Retry a failed save with the
+same action ID. Reveals are recorded before returning the answer. Guided,
+practice, and manually assessed attempts do not change scheduling. A review is
+bound to the cycle visible when it starts; a parallel completion cannot
+advance the next cycle. The server stores one event per completed scored review
+and uses SM-2 to update its schedule in the same transaction.

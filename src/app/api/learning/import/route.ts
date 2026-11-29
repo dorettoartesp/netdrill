@@ -1,3 +1,4 @@
+import { BodyTooLarge, readBoundedJson } from '@/lib/learning/json-body';
 import { statSync } from 'node:fs';
 import { NextRequest, NextResponse } from 'next/server';
 import { isValidSessionToken } from '@/lib/auth';
@@ -32,34 +33,6 @@ function readCatalogClient() {
   return getDbClient();
 }
 
-/** Signals that the request exceeds the authoring body limit. */
-class BodyTooLarge extends Error {}
-
-/** Reads an entire UTF-8 JSON value while enforcing the limit as each chunk arrives. */
-async function readPack(request: NextRequest): Promise<unknown> {
-  const reader = request.body?.getReader();
-  if (!reader) throw new SyntaxError('Missing JSON body.');
-
-  try {
-    const decoder = new TextDecoder('utf-8', { fatal: true });
-    let length = 0;
-    let text = '';
-    while (true) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      length += value.byteLength;
-      if (length > MAX_BODY_BYTES) throw new BodyTooLarge();
-      text += decoder.decode(value, { stream: true });
-    }
-    return JSON.parse(text + decoder.decode());
-  } catch (error) {
-    void reader.cancel().catch(() => {});
-    throw error;
-  } finally {
-    reader.releaseLock();
-  }
-}
-
 /**
  * Validates or imports a v2 authoring pack. Use `?dryRun=true` for a read-only preview.
  *
@@ -71,7 +44,7 @@ export async function POST(request: NextRequest) {
 
   let raw: unknown;
   try {
-    raw = await readPack(request);
+    raw = await readBoundedJson(request, MAX_BODY_BYTES);
   } catch (error) {
     if (error instanceof BodyTooLarge) return failure('body-too-large', 'The request exceeds the 2 MiB limit.', 413);
     return failure('invalid-json', 'The request must contain valid JSON.', 400);
