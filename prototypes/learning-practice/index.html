@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Practice | NetDrill</title>
+  <script>
+    // Honor the navigation theme and fall back to saved preference when available.
+    const requestedTheme = new URLSearchParams(location.search).get('theme');
+    let initialTheme = requestedTheme;
+    if (!initialTheme) {
+      try { initialTheme = localStorage.getItem('netdrill-learning-theme'); } catch { /* Storage is optional. */ }
+    }
+    if (initialTheme === 'light') document.documentElement.dataset.theme = 'light';
+  </script>
+  <style>
+
+:root {
+  color-scheme: dark;
+  --bg: #0c0e14;
+  --surface: #12151e;
+  --terminal: #0f121a;
+  --line: #2c3549;
+  --control: #627087;
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+  --green: #22c55e;
+  --cyan: #3bc6dc;
+  --selected: #182923;
+  --error: #ff9191;
+  --mono: "JetBrains Mono", "Fira Code", ui-monospace, Consolas, monospace;
+  --sans: system-ui, sans-serif;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f7f9fb;
+  --surface: #fff;
+  --terminal: #eaf0f6;
+  --line: #ccd6e1;
+  --control: #687a8e;
+  --text: #121e2e;
+  --muted: #475870;
+  --green: #086734;
+  --cyan: #006379;
+  --selected: #e1f1e7;
+  --error: #9b2323;
+}
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 1rem/1.6 var(--sans); }
+::selection { background: var(--green); color: var(--bg); }
+:focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
+a { color: var(--cyan); text-underline-offset: 0.2em; }
+a:hover { color: var(--text); }
+button, input, select { font: inherit; }
+input, select, button { color: var(--text); background: var(--surface); border: 1px solid var(--control); border-radius: 4px; min-height: 44px; padding: 0.45rem 0.75rem; }
+input, select { width: 100%; caret-color: var(--green); }
+input::placeholder { color: var(--muted); }
+button { cursor: pointer; }
+button:hover:not(:disabled), select:hover { border-color: var(--green); }
+button:disabled { color: var(--muted); cursor: wait; }
+.wrap { width: min(100% - clamp(2rem, 7vw, 7rem), 76rem); margin-inline: auto; }
+.skip { position: absolute; left: 1rem; top: 1rem; padding: 0.5rem; background: var(--surface); transform: translateY(-200%); z-index: 2; }
+.skip:focus { transform: none; }
+header { background: var(--surface); border-bottom: 1px solid var(--line); }
+.header { min-height: 4rem; display: flex; align-items: center; gap: clamp(1rem, 4vw, 3.5rem); }
+.brand, .nav a { display: inline-flex; gap: 0.65rem; min-height: 44px; align-items: center; text-decoration: none; }
+.brand { color: var(--text); font: 700 1.05rem var(--mono); }
+.brand svg { width: 1.25rem; height: 1.25rem; color: var(--green); }
+.nav { display: flex; gap: 1.5rem; align-self: stretch; }
+.nav a { color: var(--muted); border-block: 2px solid transparent; }
+.nav a[aria-current="page"] { color: var(--text); border-bottom-color: var(--green); }
+.nav a:hover { color: var(--text); }
+.theme { margin-left: auto; white-space: nowrap; font-size: 0.875rem; }
+main { padding-block: clamp(1.75rem, 4vw, 3.5rem) 4rem; min-height: 75vh; }
+h1, h2, h3, h4, p { margin-top: 0; }
+h1, h2, h3 { line-height: 1.18; text-wrap: balance; }
+h1 { font-size: clamp(2rem, 5vw, 3.75rem); letter-spacing: -0.038em; margin-bottom: 0.8rem; }
+h2 { font-size: clamp(1.375rem, 3vw, 2rem); letter-spacing: -0.025em; margin-bottom: 0.75rem; }
+h3 { font-size: 1.15rem; margin-bottom: 0.55rem; }
+h4 { margin-bottom: 0.5rem; }
+p { max-width: 69ch; margin-bottom: 0.85rem; }
+ul, ol { padding-inline-start: 1.35rem; }
+li + li { margin-top: 0.45rem; }
+code, pre, .mono, .meta { font-family: var(--mono); }
+code { overflow-wrap: anywhere; }
+.meta, .muted { color: var(--muted); }
+.meta { font-size: 0.82rem; margin-bottom: 0.6rem; }
+.lede { color: var(--muted); font-size: clamp(1rem, 2vw, 1.2rem); }
+.breadcrumb { display: flex; align-items: center; flex-wrap: wrap; gap: 0.6rem; margin: -1rem 0 1rem; color: var(--muted); font: 0.875rem var(--mono); }
+.breadcrumb a, .text-link { display: inline-flex; align-items: center; min-height: 44px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0.45rem 0.85rem; border: 1px solid var(--control); border-radius: 4px; text-decoration: none; color: var(--text); }
+.btn:hover { border-color: var(--green); }
+.primary { color: var(--bg); border-color: var(--green); background: var(--green); font-weight: 700; }
+.primary:hover { color: var(--bg); text-decoration: underline; }
+.columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, 21rem); gap: clamp(1.5rem, 4vw, 4rem); align-items: start; }
+.two-col { grid-template-columns: minmax(13rem, 17rem) minmax(0, 1fr); }
+.section { border-top: 1px solid var(--line); padding-top: 1.5rem; margin-top: 1.75rem; scroll-margin-top: 1.25rem; }
+.intro { margin-bottom: 2rem; }
+.panel { padding: clamp(1rem, 3vw, 1.5rem); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; min-width: 0; }
+textarea { display:block; width:100%; min-height:8rem; resize:vertical; padding:1rem; margin-block:.5rem; background:var(--terminal); color:var(--text); font:1rem/1.6 var(--mono); border:1px solid var(--control); border-radius:4px; }
+.actions,.symbols {display:flex; flex-wrap:wrap; gap:.5rem; margin-block:1rem;}
+button {min-width:44px}
+pre {padding:1rem;background:var(--terminal);border:1px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere}
+fieldset { border:0; padding:0; margin:1rem 0; }
+.option { display:flex; gap:.75rem; align-items:center; min-height:44px; }
+.option input { width:1.25rem; min-height:initial; }
+.error { color:var(--error) }
+@media(min-width:768px){.symbols{display:none}}
+@media(max-width:767px){.columns{grid-template-columns:1fr}.header{flex-wrap:wrap;gap:.75rem}.nav{gap:.75rem}}
+  </style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="wrap header">
+  <a class="brand" href="../learning-dashboard/">NetDrill</a>
+  <nav class="nav" aria-label="Primary"><a href="../learning-dashboard/">Learn</a><a href="./" aria-current="page">Practice</a><a href="../learning-reference/">Reference</a></nav>
+  <button class="theme" id="theme" type="button">Switch theme</button>
+</div></header>
+<main class="wrap" id="main">
+  <p class="meta">Linux / Networking</p>
+  <h1>Socket inspection practice</h1>
+  <div class="columns">
+    <section class="panel" aria-labelledby="title">
+      <h2 id="title" tabindex="-1">Guided typing</h2>
+      <p id="prompt"></p>
+      <pre id="observation" hidden></pre>
+      <form id="answer">
+        <div id="typing">
+          <label for="command">Response</label>
+          <textarea id="command" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+          <div class="symbols" id="symbols" aria-label="Terminal symbols"></div>
+          <p class="meta">Use Ctrl+Enter to validate a response. Enter inserts a new line. Submit <code>:done</code> to finish without recall.</p>
+        </div>
+        <fieldset id="choices" hidden><legend>Choose one response</legend><div id="options"></div></fieldset>
+        <div class="actions">
+          <button class="primary" id="submit" type="submit">Validate</button>
+          <button id="hint" type="button">Hint</button>
+          <button id="reveal" type="button">Reveal answer</button>
+          <button id="finish" type="button">Finish without recall</button>
+        </div>
+      </form>
+      <p id="notice" role="status"></p>
+      <div id="retry" hidden>
+        <p class="error" role="alert">The attempt could not be saved. Your response is available to retry.</p>
+        <button id="retry-button" type="button">Retry save</button>
+      </div>
+      <a class="text-link" id="return" href="../learning-lesson/" hidden>Return to the lesson</a>
+    </section>
+    <aside class="panel">
+      <h2>Preview an exercise</h2>
+      <label for="mode">Exercise format</label>
+      <select id="mode"></select>
+      <p class="meta">Choose a format to preview its interaction.</p>
+      <label class="option"><input id="fail" type="checkbox"> Simulate a save failure</label>
+    </aside>
+  </div>
+</main>
+<script>
+const get = (id) => document.getElementById(id);
+const exercises = [
+  { title:'Guided typing', prompt:'Enter the command shown to list listening TCP sockets with numeric addresses.', output:'ss -ltn', answer:'ss -ltn', hint:'Use the listening, TCP, and numeric options.' },
+  { title:'Blind recall', prompt:'Write a command that lists listening TCP sockets with numeric addresses.', answer:'ss -ltn', hint:'Combine the listening, TCP, and numeric flags.' },
+  { title:'Structured choice', prompt:'Which address limits this listener to the local host?', output:'Simulated output\nLISTEN 0 128 127.0.0.1:18080 0.0.0.0:*', options:['0.0.0.0','127.0.0.1','192.0.2.10'], answer:'127.0.0.1', hint:'Identify the IPv4 loopback address.' },
+  { title:'Simulated scenario', prompt:'Step 1 of 2. An API is reachable only on the local host. Explain why the shown listener cannot accept connections from other hosts.', output:'Simulated output\nLISTEN 0 128 127.0.0.1:18080 0.0.0.0:*', options:['It is bound to IPv4 loopback.','It is bound to all interfaces.','It has no local port.'], answer:'It is bound to IPv4 loopback.', hint:'Inspect the local address before the port.' }
+];
+const form = get('answer');
+const command = get('command');
+const mode = get('mode');
+const notice = get('notice');
+const title = get('title');
+const scenarioFollowUp = {
+  title: 'Simulated scenario',
+  prompt: 'Step 2 of 2. Which local verification should follow the bind-address diagnosis?',
+  options: ['Confirm the intended listen address in the service configuration.', 'Change the TCP port without checking the configuration.', 'Assume that remote access is already available.'],
+  answer: 'Confirm the intended listen address in the service configuration.',
+  hint: 'Compare the intended binding with the observed listener.'
+};
+let exercise, pending, busy = false;
+function render(current = exercises[Number(mode.value)]) {
+  exercise = current;
+  title.textContent = exercise.title;
+  get('prompt').textContent = exercise.prompt;
+  get('observation').textContent = exercise.output ?? '';
+  get('observation').hidden = !exercise.output;
+  get('typing').hidden = Boolean(exercise.options);
+  get('choices').hidden = !exercise.options;
+  get('options').replaceChildren(...(exercise.options ?? []).map((value) => {
+    const label = document.createElement('label');
+    const input = document.createElement('input');
+    label.className = 'option';
+    input.type = 'radio';
+    input.name = 'choice';
+    input.value = value;
+    label.append(input, value);
+    return label;
+  }));
+  form.reset();
+  form.hidden = false;
+  get('return').hidden = true;
+  get('retry').hidden = true;
+  notice.textContent = '';
+  pending = null;
+}
+function complete(message) {
+  form.hidden = true;
+  get('return').hidden = false;
+  title.textContent = 'Attempt complete';
+  notice.textContent = message;
+  title.focus();
+}
+function save(result) {
+  if (busy) return;
+  busy = true;
+  pending = result;
+  get('retry').hidden = true;
+  mode.disabled = true;
+  for (const control of form.elements) control.disabled = true;
+  notice.textContent = 'Saving attempt…';
+  setTimeout(() => {
+    busy = false;
+    mode.disabled = false;
+    for (const control of form.elements) control.disabled = false;
+    if (get('fail').checked) {
+      get('fail').checked = false;
+      get('retry').hidden = false;
+      notice.textContent = '';
+      get('retry-button').focus();
+      return;
+    }
+    pending = null;
+    if (result === scenarioFollowUp) {
+      render(result);
+      notice.textContent = 'Diagnosis recorded. Continue to verification.';
+      title.focus();
+    } else {
+      complete(result);
+    }
+  }, 300);
+}
+form.addEventListener('submit', (event) => {
+  event.preventDefault();
+  if (busy) return;
+  const value = exercise.options ? new FormData(form).get('choice') : command.value.trim();
+  if (value === ':done') return save('Attempt finished without recall.');
+  if (!value) { notice.textContent = 'Provide a response before validating.'; return; }
+  if (value !== exercise.answer) { notice.textContent = 'That response is incorrect. Try again or request a hint.'; return; }
+  save(exercise === exercises[3] ? scenarioFollowUp : 'Correct response recorded.');
+});
+command.addEventListener('keydown', (event) => {
+  if (event.key === 'Enter' && (event.ctrlKey || command.value.trim() === ':done')) {
+    event.preventDefault();
+    form.requestSubmit();
+  }
+});
+form.addEventListener('input', () => {
+  pending = null;
+  get('retry').hidden = true;
+});
+get('finish').onclick = () => save('Attempt finished without recall.');
+get('hint').onclick = () => { notice.textContent = exercise.hint; };
+get('reveal').onclick = () => save('Answer revealed: ' + exercise.answer);
+get('retry-button').onclick = () => { if (pending) save(pending); };
+exercises.forEach(({title}, index) => mode.add(new Option(title, index)));
+mode.onchange = () => { render(); title.focus(); };
+for (const key of ['-', ':', '/', '|', "'", '"']) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = key;
+  button.setAttribute('aria-label', 'Insert ' + key);
+  button.onclick = () => {
+    command.setRangeText(key, command.selectionStart, command.selectionEnd, 'end');
+    command.dispatchEvent(new Event('input', { bubbles: true }));
+    command.focus();
+  };
+  get('symbols').append(button);
+}
+const theme = get('theme');
+function themeLabel() {
+  theme.textContent = document.documentElement.dataset.theme === 'light' ? 'Dark theme' : 'Light theme';
+}
+theme.onclick = () => {
+  document.documentElement.dataset.theme = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+  try { localStorage.setItem('netdrill-learning-theme', document.documentElement.dataset.theme); } catch {}
+  themeLabel();
+};
+themeLabel();
+render();
+</script>
+</body>
+</html>
