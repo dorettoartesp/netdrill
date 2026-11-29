@@ -30,6 +30,6 @@ Below 768px, settings and results stack in one column. At 768px and above, setti
 
 ## Approval log
 
-- Status: PENDING_APPROVAL
-- Approved by: —
-- Date: —
+- Status: APPROVED
+- Approved by: Repository owner
+- Date: 2026-11-29

@@ -94,3 +94,9 @@ practice, and manually assessed attempts do not change scheduling. A review is
 bound to the cycle visible when it starts; a parallel completion cannot
 advance the next cycle. The server stores one event per completed scored review
 and uses SM-2 to update its schedule in the same transaction.
+
+### Review planning
+
+Review previews do not change schedules. The review queue admits eligible exercises with a recorded due date at or before the preview time. Timed plans allocate 50% to review, 30% to targeted practice, and 20% to learning by default. Unused time can be assigned to another eligible item that fits. Items default to three minutes for an exercise and ten minutes for a lesson when no estimate is authored. Untimed previews list all eligible items.
+
+Competency summaries count completed attempts and compute recent accuracy from up to ten unaided, automatically scored attempts. Guided, assisted, or self-assessed attempts do not establish unaided accuracy. Prerequisites are advisory. A completed prerequisite lesson or recent unaided evidence for each of its competencies can satisfy the recommendation heuristic.
