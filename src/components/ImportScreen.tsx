@@ -113,7 +113,7 @@ export function ImportScreen({ prompt }: { prompt: string }) {
   return (
     <div className="min-h-screen flex flex-col bg-[#0c0e14] text-slate-200 font-sans">
       <header className="h-14 shrink-0 flex items-center gap-1 border-b border-[#1d2230] px-1 lg:px-4">
-        <Link href="/" aria-label="Back to sessions" className="min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-400 hover:text-white">
+        <Link href="/legacy" aria-label="Back to sessions" className="min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-400 hover:text-white">
           <ChevronLeft className="w-6 h-6" aria-hidden="true" />
         </Link>
         <h1 className="m-0 text-[17px] font-semibold">Import content</h1>

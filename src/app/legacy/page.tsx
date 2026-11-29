@@ -1,4 +1,5 @@
 import React from 'react';
+import { requirePageSession } from '@/lib/learning/page-session';
 import Link from 'next/link';
 import { getDbClient } from '@/lib/db';
 import { runMigrations } from '@/lib/migrate';
@@ -23,6 +24,7 @@ interface HomePageProps {
  * or boots the active StudySession when topics are selected.
  */
 export default async function HomePage({ searchParams }: HomePageProps) {
+  requirePageSession();
   const db = getDbClient();
   await runMigrations(db);
 
@@ -68,7 +70,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
               No content yet. Upload a content pack to start practicing.
             </p>
           </div>
-          <Link href="/import">
+          <Link href="/legacy/import">
             <Button className="w-full space-x-2">
               <PlusCircle className="w-4 h-4" />
               <span>Import content</span>

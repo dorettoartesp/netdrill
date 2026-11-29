@@ -109,3 +109,24 @@
 .learning-review-columns { margin-block: 1.5rem; }
 .learning-review-columns > section { border: 1px solid var(--line); border-radius: 5px; padding: 1rem; }
 .learning-review-columns > section > h2 { margin-top: .25rem; }
+
+.learning-header nav { flex-wrap: wrap; }
+.learning-import textarea {
+  display: block;
+  width: 100%;
+  margin: .5rem 0;
+  padding: .75rem;
+  border: 1px solid var(--line);
+  border-radius: .35rem;
+  background: var(--panel);
+  color: var(--ink);
+  font-family: ui-monospace, monospace;
+}
+.learning-import section { margin-block: 1.5rem; }
+.learning-import label, .learning-import summary { display: block; margin-block: .5rem; }
+.learning-import [role="alert"] { border-inline-start: .25rem solid var(--accent); padding-inline-start: .75rem; overflow-wrap: anywhere; }
+.learning-workspace-grid { display: grid; gap: 1rem; align-items: start; margin-block: 1.5rem; }
+.learning-workspace-panel { min-width: 0; border: 1px solid var(--line); border-radius: .5rem; padding: 1.25rem; background: var(--panel); }
+@media (min-width: 768px) {
+  .learning-workspace-grid { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+}

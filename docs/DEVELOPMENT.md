@@ -35,3 +35,9 @@ Run `npm run db:migrate` to initialize the command-centric schema in the configu
 Run `npm run db:seed-learning` to import the bundled socket inspection pilot. See the [learning authoring runbook](runbooks/content-authoring-v2.md) for pack verification and seed behavior.
 
 Use the [learning reset runbook](runbooks/learning-reset.md) for an explicitly authorized learning rebuild.
+
+### Learning workspace transition
+
+The signed learning workspace is available at `/` and `/import`. Legacy drills and pack authoring remain available at `/legacy` and `/legacy/import` during validation. Bookmarked session queries on the former home route redirect to the legacy route. These paths continue to use the existing application database during the transition.
+
+Use the import screen to preview and confirm a v2 pack. An invalid pack requires a fresh preview before confirmation. A temporary save failure keeps the editor available for retry. Export a topic by its slug to download its authored JSON while keeping the editor open.

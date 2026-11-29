@@ -44,7 +44,7 @@ export function TopicSelector({ topics }: TopicSelectorProps) {
   const handleStart = useCallback(() => {
     if (selectedSlugs.size === 0) return;
     const slugs = Array.from(selectedSlugs).join(',');
-    window.location.href = `/?topics=${encodeURIComponent(slugs)}&duration=${durationMinutes}`;
+    window.location.href = `/legacy?topics=${encodeURIComponent(slugs)}&duration=${durationMinutes}`;
   }, [selectedSlugs, durationMinutes]);
 
   const handleLogout = async () => {
@@ -69,7 +69,7 @@ export function TopicSelector({ topics }: TopicSelectorProps) {
         handleStart();
       } else if (e.key.toLowerCase() === 'i') {
         e.preventDefault();
-        window.location.href = '/import';
+        window.location.href = '/legacy/import';
       }
     };
 
@@ -99,7 +99,7 @@ export function TopicSelector({ topics }: TopicSelectorProps) {
         </div>
         <div className="flex items-center lg:space-x-4">
           <Link
-            href="/import"
+            href="/legacy/import"
             aria-label="Import content"
             className="min-w-[44px] min-h-[44px] lg:min-w-0 lg:min-h-0 justify-center text-xs text-slate-400 hover:text-white lg:border lg:border-gray-700 lg:hover:border-gray-500 lg:px-3 lg:py-1.5 rounded transition flex items-center gap-1 font-mono"
           >

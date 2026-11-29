@@ -26,6 +26,6 @@ Learners can start the recommended lesson, browse the full curriculum, or naviga
 
 ## Approval log
 
-- Status: PENDING_APPROVAL
-- Approved by: —
-- Date: —
+- Status: APPROVED
+- Approved by: Repository owner
+- Date: 2026-11-29

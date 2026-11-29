@@ -182,10 +182,12 @@ Verification: 7 focused tests passed after RED, TypeScript passed, and make chec
 
 **Interfaces:** ImportScreen uses v2 JSON schema, authoring prompt and /api/learning/import dry run; navigation Learn/Practice/Review/Reference; preserve authenticated access.
 
-- [ ] Prototype and obtain owner approval for home/navigation/import. Tests: dashboard recommends next lesson but links freely to any lesson; import preview presents warnings/errors and counts; invalid pack cannot confirm; successful reimport leaves progress intact; failed save retains upload; empty catalog shows import and seed guidance; keyboard shortcuts do not intercept text typing.
-- [ ] Run focused tests and observe failures.
-- [ ] Wire new dashboard, import preview/export and navigation. Keep old routes behind documented transitional behavior during local/hml validation; no production cutover yet. Preserve PIN auth and existing portability/security controls. Complete and update architecture, development, API, backlog and ADR documentation for substantive decisions.
-- [ ] Run focused tests and `make check`; commit `feat(app): integrate NetDrill v2 navigation and authoring`.
+- [x] Prototype and obtain owner approval for home/navigation/import. Tests: dashboard recommends next lesson but links freely to any lesson; import preview presents warnings/errors and counts; invalid pack cannot confirm; successful reimport leaves progress intact; failed save retains upload; empty catalog shows import and seed guidance; keyboard shortcuts do not intercept text typing.
+- [x] Run focused tests and observe failures.
+- [x] Wire new dashboard, import preview/export and navigation. Keep old routes behind documented transitional behavior during local/hml validation; no production cutover yet. Preserve PIN auth and existing portability/security controls. Complete and update architecture, development, API, backlog and ADR documentation for substantive decisions.
+- [x] Run focused tests and `make check`; commit `feat(app): integrate NetDrill v2 navigation and authoring`.
+
+Verification: 12 focused tests passed after RED, 351 tests passed in make check, and TypeScript and independent review passed. Chromium verified navigation/authentication, import preview and retry, and export downloads.
 
 ### Task 11: Release acceptance and controlled cutover
 

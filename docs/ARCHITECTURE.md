@@ -61,3 +61,7 @@ Independent entities use stable text identifiers. JSON bodies and state are stor
 Learning pack imports validate incoming and retained references in the same transaction that writes entities and indexes their links. Preview and topic export read the catalog without initializing learning storage. Writes use a local file or a remote libSQL database because the libSQL 0.14 client detaches local in-memory connections for interactive transactions. The [authoring API](api/learning-contract.md) requires a signed session and serves packs containing authored answers.
 
 See the [storage decision](adr/0007-isolate-learning-storage.md) and [reset runbook](runbooks/learning-reset.md).
+
+### Learning workspace transition
+
+The signed learning workspace is available at `/` and `/import`. Legacy drills and pack authoring remain available at `/legacy` and `/legacy/import` during validation. Bookmarked session queries on the former home route redirect to the legacy route. These paths continue to use the existing application database during the transition.

@@ -100,3 +100,7 @@ and uses SM-2 to update its schedule in the same transaction.
 Review previews do not change schedules. The review queue admits eligible exercises with a recorded due date at or before the preview time. Timed plans allocate 50% to review, 30% to targeted practice, and 20% to learning by default. Unused time can be assigned to another eligible item that fits. Items default to three minutes for an exercise and ten minutes for a lesson when no estimate is authored. Untimed previews list all eligible items.
 
 Competency summaries count completed attempts and compute recent accuracy from up to ten unaided, automatically scored attempts. Guided, assisted, or self-assessed attempts do not establish unaided accuracy. Prerequisites are advisory. A completed prerequisite lesson or recent unaided evidence for each of its competencies can satisfy the recommendation heuristic.
+
+### Learning workspace transition
+
+The signed learning workspace is available at `/` and `/import`. Legacy drills and pack authoring remain available at `/legacy` and `/legacy/import` during validation. Bookmarked session queries on the former home route redirect to the legacy route. These paths continue to use the existing application database during the transition.

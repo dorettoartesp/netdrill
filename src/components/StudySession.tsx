@@ -357,7 +357,7 @@ export function StudySession({
             <RefreshCw className="w-4 h-4" />
             <span>Start a new session</span>
           </Button>
-          <Button variant="outline" onClick={() => (window.location.href = '/import')}>
+          <Button variant="outline" onClick={() => (window.location.href = '/legacy/import')}>
             Import content
           </Button>
         </div>
