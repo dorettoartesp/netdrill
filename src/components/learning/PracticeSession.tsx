@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useRef, useState } from 'react';
+import Link from 'next/link';
 import { MobileKeyboardBar } from '../MobileKeyboardBar';
 import { isExitCommand, shouldSubmitTerminalInput } from '@/lib/validator';
 import type { AttemptAction, AttemptSnapshot } from '@/lib/learning/attempts';
@@ -144,7 +145,7 @@ export function PracticeSession({ exercises, selectedId, review, initial }: {
         </form>}
         {attempt?.hint && <p>{attempt.hint}</p>}
         {attempt?.revealed && <pre>{attempt.revealed}</pre>}
-        {attempt?.completed && <p><strong>Attempt completed.</strong> <a href="/learn">Return to learning</a></p>}
+        {attempt?.completed && <p><strong>Attempt completed.</strong> <Link href="/learn">Return to learning</Link></p>}
       </>}
       <p role="status">{pending ? 'Saving attempt…' : notice || attempt?.feedback}</p>
       {failure && <div><p role="alert">{failure.message}</p><button type="button" disabled={pending} onClick={() => void save(failure.body)}>Retry save</button></div>}
