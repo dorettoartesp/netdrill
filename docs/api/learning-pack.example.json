@@ -1,0 +1,18 @@
+{
+  "format": "netdrill.pack/v2",
+  "topic": {
+    "slug": "linux",
+    "title": "Linux"
+  },
+  "concepts": [
+    {
+      "id": "linux.socket",
+      "title": "Socket",
+      "explanation": "A socket is an endpoint for communication between processes.",
+      "example": "A TCP server listens for incoming connections on a socket.",
+      "misconceptions": [
+        "Not every socket accepts incoming connections."
+      ]
+    }
+  ]
+}

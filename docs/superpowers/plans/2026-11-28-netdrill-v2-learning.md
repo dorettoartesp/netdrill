@@ -50,14 +50,16 @@ Keep v1 code operational on the current main while developing v2 on an isolated 
 
 **Interfaces:** export learningPackSchema, type LearningPack = z.infer<typeof learningPackSchema>, type EntityKind, Exercise, Lesson, Command, LearningSection, ContentIssue; parseLearningPack(raw: unknown): {ok:true;pack:LearningPack}|{ok:false;issues:ContentIssue[]}; learningPackJsonSchema(): Record<string,unknown>. ContentIssue has path, message, code.
 
-- [ ] Write failing tests:
+- [x] Write failing tests:
   - valid pilot-shaped pack parses with format "netdrill.pack/v2"; missing command default behavior, exercise explanation or flag purpose fails at its field path.
   - reject unknown exercise discriminator, duplicate IDs within pack, missing required command/flag/argument fields and malformed source URL; permit a command without flags.
   - canonical and alternative typed responses retained verbatim; empty accepted-answer arrays rejected; reject non-simulated execution modes at initial release.
-- [ ] Run `npx vitest run tests/learning-content.test.ts`; expect missing module or failing requirements.
-- [ ] Define strict Zod objects for Topic, Module, Lesson, Competency, Concept, Command, Procedure, Exercise and Source per spec §5. Top-level arrays default empty; reject empty packs. Stable IDs globally topic-prefixed; flag and example IDs scoped to parent command. Model typed answers as {canonical:string; alternatives:string[]; normalization:"exact"|"trim"|"case-insensitive-trim"}; only allow case-insensitive normalization for non-command answer types. Guided typing, command-recall, flag-recall, fill-argument, concept-recall, output-interpretation, command-correction and troubleshooting are discriminated types. Support structured-choice or self-assessed rubric only for concept/output/scenario interpretation. Troubleshooting uses ordered step IDs and authored outcomes; bounded transitions reference next step IDs or terminal outcome. Separate learning sections into text/concept/worked-example/procedure/practice references. Source IDs reference title, URL, version/platform and optional verification date.
-- [ ] Generate JSON Schema from Zod; export stable inferred types; test schema generation and documented example.
-- [ ] Run focused tests, `make check`; commit `feat(content): define NetDrill v2 learning pack contract`.
+- [x] Run `npx vitest run tests/learning-content.test.ts`; expect missing module or failing requirements.
+- [x] Define strict Zod objects for Topic, Module, Lesson, Competency, Concept, Command, Procedure, Exercise and Source per spec §5. Top-level arrays default empty; reject empty packs. Stable IDs globally topic-prefixed; flag and example IDs scoped to parent command. Model typed answers as {canonical:string; alternatives:string[]; normalization:"exact"|"trim"|"case-insensitive-trim"}; only allow case-insensitive normalization for non-command answer types. Guided typing, command-recall, flag-recall, fill-argument, concept-recall, output-interpretation, command-correction and troubleshooting are discriminated types. Support structured-choice or self-assessed rubric only for concept/output/scenario interpretation. Troubleshooting uses ordered step IDs and authored outcomes; bounded transitions reference next step IDs or terminal outcome. Separate learning sections into text/concept/worked-example/procedure/practice references. Source IDs reference title, URL, version/platform and optional verification date.
+- [x] Generate JSON Schema from Zod; export stable inferred types; test schema generation and documented example.
+- [x] Run focused tests, `make check`; commit `feat(content): define NetDrill v2 learning pack contract`.
+
+Verification: 28 focused tests passed after confirming RED, including three regressions found during independent review. `make check` passed with 208 tests in 30 files. Type checking passed and `src/lib` coverage was 98.94% lines and 90.63% branches. Independent review approved the final change.
 
 ### Task 2: Semantic and editorial validation
 
