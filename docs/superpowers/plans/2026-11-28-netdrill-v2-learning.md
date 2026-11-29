@@ -67,10 +67,12 @@ Verification: 28 focused tests passed after confirming RED, including three regr
 
 **Interfaces:** validateReferences(pack: LearningPack, existing: ReadonlyMap<string, {id:string;kind:EntityKind;topic:string;body:unknown}>): ContentIssue[]; auditLearningPack(pack: LearningPack): ContentIssue[] (warnings). Export collectEntities(pack): {id:string;kind:EntityKind;topic:string;body:unknown}[].
 
-- [ ] Tests: unknown/mismatched lesson exercise, command option, source, competency, module and procedure references rejected; cross-topic valid reference accepted; prerequisites A→B→A rejected; troubleshooting nonexistent next step and unreachable/cyclic paths rejected; duplicate local flag IDs rejected. Editorial checks report missing sources, undocumented example token, short descriptions/insufficient progressive examples (heuristics, not truth claims); a simple command with justified fewer examples can pass with no count warning.
-- [ ] Run `npx vitest run tests/learning-references.test.ts tests/learning-editorial.test.ts`; expect failures.
-- [ ] Implement graph and type checks against merged catalog (including existing prerequisite edges where needed), path-specific issues, distinct nonblocking editorial warnings. Use the existing catalog entity records for cycle validation across packs. Never infer option meaning from letters; authored example bindings reference option IDs. Use source verification as a manual checklist, not an automatic factual score.
-- [ ] Run focused tests and `make check`; commit `feat(content): validate learning references and editorial quality`.
+- [x] Tests: unknown/mismatched lesson exercise, command option, source, competency, module and procedure references rejected; cross-topic valid reference accepted; prerequisites A→B→A rejected; troubleshooting nonexistent next step and unreachable/cyclic paths rejected; duplicate local flag IDs rejected. Editorial checks report missing sources, undocumented example token, short descriptions/insufficient progressive examples (heuristics, not truth claims); a simple command with justified fewer examples can pass with no count warning.
+- [x] Run `npx vitest run tests/learning-references.test.ts tests/learning-editorial.test.ts`; expect failures.
+- [x] Implement graph and type checks against merged catalog (including existing prerequisite edges where needed), path-specific issues, distinct nonblocking editorial warnings. Use the existing catalog entity records for cycle validation across packs. Never infer option meaning from letters; authored example bindings reference option IDs. Use source verification as a manual checklist, not an automatic factual score.
+- [x] Run focused tests and `make check`; commit `feat(content): validate learning references and editorial quality`.
+
+Verification: 18 focused tests passed after RED. Independent re-review approved the merged catalog checks and editorial warnings. The full gate passed with 226 tests in 32 files. Type checking passed and `src/lib` coverage was 98.99% lines and 91.80% branches.
 
 ### Task 3: Safe database initialization and explicit reset
 
