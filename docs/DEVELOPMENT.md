@@ -27,3 +27,9 @@ make check
 - `npm run db:seed`: Imports the starter content packs in `content/seed/` (idempotent; keeps progress). Uses `TURSO_DATABASE_URL` when set, otherwise `local.db`.
 - `make test`: Runs automated test suite via Vitest (`npm test`). React components are tested by rendering them to static markup with `react-dom/server` in the node environment (see `tests/mobile-*.test.tsx`); keep interaction logic in pure exported helpers so it can be unit-tested without a DOM.
 - `make check`: Inviolable quality gate enforcing lint, SAST Semgrep, Gitleaks, Vitest tests, and zero hardcoded host paths.
+
+## 4. Database initialization
+
+Run `npm run db:migrate` to initialize the command-centric schema in the configured database. A database with an unsupported legacy schema requires a compatible application version or a fresh database. Learning consumers initialize their independent schema with `initializeLearningStorage(db)`. Local integration tests can use isolated in-memory libSQL clients for atomic initialization and reset behavior.
+
+Use the [learning reset runbook](runbooks/learning-reset.md) for an explicitly authorized learning rebuild.

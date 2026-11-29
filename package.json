@@ -10,7 +10,8 @@
     "test": "vitest run",
     "db:migrate": "tsx scripts/migrate.ts",
     "db:seed": "tsx scripts/seed.ts",
-    "content:schema": "tsx scripts/content-schema.ts"
+    "content:schema": "tsx scripts/content-schema.ts",
+    "db:reset-learning": "tsx scripts/reset-learning.ts"
   },
   "dependencies": {
     "@libsql/client": "^0.14.0",

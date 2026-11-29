@@ -20,3 +20,6 @@ Chronological record of technical, architectural, and governance decisions agree
 - **Drill Sizing:** Drills train what is typed from memory (lines under ~80 characters); long commands become short progressive drills plus `"drill": false` reference examples. Multiple-choice questions are deferred to output interpretation only.
 - **UI Language Switch (2026-11-20):** The whole UI and all uploaded content are in English (formal, technical register), superseding the earlier pt-BR UI rule. Enforced by `tests/ui-language.test.ts`.
 - **Seed Content (2026-11-21):** Five starter packs live in `content/seed/` (Linux, Networking, PostgreSQL 16, Docker, FortiGate CLI for FortiOS 7.4 with web UI equivalents; 200 drills). `npm run db:seed` imports them with the same idempotent importer as `/import` (no deletes, progress kept). Seeding is manual, never part of the deploy; `/import` remains the main ingestion path.
+
+## 2026-11-28
+- **Learning Storage Coexistence (ADR-0007):** Learning schema version 1 for `netdrill.pack/v2` lives alongside command-centric schema version 2 for `netdrill.pack/v1`. Additive initialization supersedes the prior startup reset decision. Unsupported versions are refused. Learning reset is an explicit CLI operation and requires independent target confirmation, with production authorization also required for every remote target.

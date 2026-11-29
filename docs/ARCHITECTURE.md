@@ -41,3 +41,21 @@ In accordance with `AGENTS.md` (Section 1.9), the system decouples synchronous H
 - **`dev`:** CI/CD pipeline automated verification with `make check`, Semgrep, and Gitleaks.
 - **`hml`:** Staging environment mirroring production on Vercel preview branches.
 - **`prd`:** Production hosted on Vercel connected to Turso Cloud libSQL distributed database with secrets injected via environment variables.
+
+## 5. Learning storage and coexistence
+
+The legacy command-centric `schema_meta` version `2` stores `netdrill.pack/v1` content and progress. Learning storage has its own `learning_schema_meta` version `1` for `netdrill.pack/v2`. The application can initialize either schema first and preserve previously initialized data. Under an unsupported command-centric schema, startup refuses migration and the operator can select a fresh database or retain the compatible application version.
+
+| Learning table | Stored fields |
+| --- | --- |
+| `learning_entities` | `id`, `kind`, `topic`, JSON `body`, `created_at`, `updated_at` |
+| `learning_links` | Composite key of `from_id`, `to_id`, and `relation` |
+| `learning_attempts` | `attempt_id`, `exercise_id`, `mode`, JSON `state` and optional `evidence`, `version`, `created_at`, `updated_at`, optional `completed_at` |
+| `learning_review_events` | `review_id`, unique `attempt_id`, `exercise_id`, JSON `outcome`, `created_at` |
+| `learning_review_state` | `exercise_id`, `repetitions`, `interval_days`, `ease_factor`, `due_at`, `updated_at` |
+| `learning_lesson_progress` | `lesson_id`, `status`, `updated_at` |
+| `learning_schema_meta` | `key`, `value` |
+
+Independent entities use stable text identifiers. JSON bodies and state are stored as text. Write timestamps in ISO 8601 UTC format so ordering works consistently. Foreign keys describe the relationships and enforce them where supported. Consumers validate references before writing because foreign-key enforcement can vary by connection.
+
+See the [storage decision](adr/0007-isolate-learning-storage.md) and [reset runbook](runbooks/learning-reset.md).

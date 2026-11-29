@@ -12,3 +12,5 @@
 ## 3. Database Security
 - Turso DB connections utilize HTTPS/TLS and token-based authentication.
 - All SQL queries use parameterized arguments (`args: [...]`) to completely prevent SQL injection vulnerabilities.
+- The learning reset CLI validates a target-specific identifier and confirmation before writes. Every remote target requires the production authorization flag. Connection URLs, credentials, and driver errors are excluded from reset command output.
+- Ownership and external foreign keys are checked under the reset write lock. The reset drops only the learning tables enumerated in the application allowlist.

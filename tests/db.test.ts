@@ -1,6 +1,7 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { getDbClient } from '../src/lib/db';
 import { runMigrations, SCHEMA_VERSION } from '../src/lib/migrate';
+import { initializeLearningStorage } from '../src/lib/learning/storage';
 
 async function tableNames(db: ReturnType<typeof getDbClient>): Promise<string[]> {
   const rs = await db.execute("SELECT name FROM sqlite_master WHERE type='table';");
@@ -20,7 +21,7 @@ describe('Schema v2 migration', () => {
     expect(meta.rows[0].value).toBe('2');
   });
 
-  it('drops legacy tables on first v2 migration', async () => {
+  it('refuses a legacy schema without metadata and preserves its records', async () => {
     const db = getDbClient(':memory:');
     await db.execute('CREATE TABLE topics (id TEXT PRIMARY KEY, slug TEXT, title TEXT);');
     await db.execute("INSERT INTO topics VALUES ('t1', 'linux', 'Linux');");
@@ -29,16 +30,53 @@ describe('Schema v2 migration', () => {
     await db.execute('CREATE TABLE user_progress (id TEXT PRIMARY KEY);');
     await db.execute('CREATE TABLE man_pages (command TEXT PRIMARY KEY);');
 
-    await runMigrations(db);
+    await expect(runMigrations(db)).rejects.toThrow(/existing schema/i);
 
     const names = await tableNames(db);
     for (const legacy of ['modules', 'items', 'user_progress', 'man_pages']) {
-      expect(names).not.toContain(legacy);
+      expect(names).toContain(legacy);
     }
-    const cols = await db.execute('PRAGMA table_info(topics);');
-    expect(cols.rows.map((r) => r.name)).toEqual(['slug', 'title', 'description', 'created_at', 'updated_at']);
-    const rows = await db.execute('SELECT COUNT(*) AS n FROM topics;');
-    expect(Number(rows.rows[0].n)).toBe(0);
+    expect((await db.execute('SELECT title FROM topics')).rows[0].title).toBe('Linux');
+    expect(names).not.toContain('schema_meta');
+  });
+
+  it.each(['1', '24', null])('refuses the existing schema with version %s', async (version) => {
+    const db = getDbClient(':memory:');
+    await db.batch([
+      'CREATE TABLE schema_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)',
+      'CREATE TABLE topics (id TEXT PRIMARY KEY)',
+      "INSERT INTO topics VALUES ('keep')",
+    ]);
+    if (version !== null) {
+      await db.execute({ sql: 'INSERT INTO schema_meta VALUES (?, ?)', args: ['version', version] });
+    }
+
+    await expect(runMigrations(db)).rejects.toThrow(/existing schema/i);
+    expect((await db.execute('SELECT id FROM topics')).rows[0].id).toBe('keep');
+  });
+
+  it('refuses an unversioned database with a table named like learning storage', async () => {
+    const db = getDbClient(':memory:');
+    await db.execute('CREATE TABLE learning_entities (sentinel TEXT)');
+    await db.execute("INSERT INTO learning_entities VALUES ('keep')");
+
+    await expect(runMigrations(db)).rejects.toThrow(/existing schema/i);
+    expect((await db.execute('SELECT sentinel FROM learning_entities')).rows[0].sentinel).toBe('keep');
+    expect(await tableNames(db)).toEqual(['learning_entities']);
+  });
+
+  it('rechecks the schema when learning initialization commits before legacy bootstrap', async () => {
+    const db = getDbClient(':memory:');
+    const batch = db.batch.bind(db);
+    vi.spyOn(db, 'batch').mockImplementationOnce(async (statements, mode) => {
+      await initializeLearningStorage(db);
+      return batch(statements, mode);
+    });
+
+    await runMigrations(db);
+
+    expect(await tableNames(db)).toContain('learning_entities');
+    expect(await tableNames(db)).toContain('documents');
   });
 
   it('is idempotent on v2', async () => {
