@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { hasLearningSession } from '@/lib/learning/session-auth';
 import { getDbClient } from '@/lib/db';
 import { runMigrations } from '@/lib/migrate';
 import { importPack } from '@/lib/content/importer';
@@ -20,6 +21,9 @@ const failure = (message: string, status: number) =>
  *          413 when the body is too large, 500 with a generic message on server failure.
  */
 export async function POST(req: NextRequest) {
+  if (!hasLearningSession(req.cookies.get('netdrill_session')?.value)) {
+    return NextResponse.json({ error: 'A valid session is required.' }, { status: 401 });
+  }
   const text = await req.text();
   if (Buffer.byteLength(text, 'utf8') > MAX_BODY_BYTES) {
     return failure('The file exceeds the 2 MB limit.', 413);

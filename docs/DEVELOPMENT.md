@@ -41,3 +41,7 @@ Use the [learning reset runbook](runbooks/learning-reset.md) for an explicitly a
 The signed learning workspace is available at `/` and `/import`. Legacy drills and pack authoring remain available at `/legacy` and `/legacy/import` during validation. Bookmarked session queries on the former home route redirect to the legacy route. These paths continue to use the existing application database during the transition.
 
 Use the import screen to preview and confirm a v2 pack. An invalid pack requires a fresh preview before confirmation. A temporary save failure keeps the editor available for retry. Export a topic by its slug to download its authored JSON while keeping the editor open.
+
+## Pilot acceptance and configuration
+
+The [release runbook](runbooks/netdrill-v2-release.md) describes isolated local verification, hosted HML rehearsal and controlled production cutover. Run the [acceptance checklist](../tests/e2e/learning-acceptance.md) against the built candidate rather than relying solely on development mode.

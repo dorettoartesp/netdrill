@@ -123,3 +123,29 @@ it('explains an incorrect answer only after repeated failures complete the revie
   }
   expect(JSON.parse(String((await db.execute('SELECT outcome FROM learning_review_events')).rows[0].outcome))).toMatchObject({ grade: 1 });
 });
+
+it('offers first recall separately on the seeded pilot and schedules it only after a scored response', async () => {
+  const { buildLearningSession, defaultAllocation } = await import('@/lib/learning/session');
+  expect((await importLearningPack(db, pilot, { dryRun: false })).ok).toBe(true);
+  const options = { topics: ['linux'], minutes: 30, allocation: defaultAllocation, now };
+  const plan = await buildLearningSession(db, options);
+  const candidate = plan.initialReview;
+  expect(plan.review).toEqual([]);
+  expect(candidate?.id).toBe('linux.recall-established-port');
+
+  const practice = await startAttempt(db, { exerciseId: candidate!.id, mode: 'practice', now });
+  const response = { type: 'text', text: "ss -tn state established 'sport = :18080'" } as const;
+  await applyAttemptAction(db, { attemptId: practice.id, expectedVersion: 0, actionId: 'practice', action: { type: 'submit', response }, now });
+  expect((await db.execute('SELECT * FROM learning_review_state')).rows).toEqual([]);
+
+  const review = await startAttempt(db, { exerciseId: candidate!.id, mode: 'review', now });
+  expect((await db.execute('SELECT * FROM learning_review_state')).rows).toEqual([]);
+  const result = await applyAttemptAction(db, {
+    attemptId: review.id, expectedVersion: 0, actionId: 'review', action: { type: 'submit', response }, now,
+  });
+  expect(result.completed).toBe(true);
+  expect((await buildLearningSession(db, options)).initialReview?.id).not.toBe(candidate!.id);
+  expect((await buildLearningSession(db, options)).review).toEqual([]);
+  const due = await buildLearningSession(db, { ...options, now: new Date('2026-11-30T12:00:00Z') });
+  expect(due.review.map(({ id }) => id)).toEqual([candidate!.id]);
+});

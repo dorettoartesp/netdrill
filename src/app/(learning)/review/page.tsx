@@ -49,6 +49,13 @@ export default async function ReviewPage({ searchParams }: { searchParams: { top
                 {item.title}
               </Link></li>)}</ol> : <p>{key === 'review' ? 'No reviews due.' : 'No eligible items.'}</p>}
             </section>)}
+            {plan.initialReview && <section>
+              <h3>First review</h3>
+              <p>Recall this exercise to establish its review schedule.</p>
+              <Link className="learning-action" href={`/practice?exercise=${encodeURIComponent(plan.initialReview.id)}&mode=review`}>
+                Start first review: {plan.initialReview.title}
+              </Link>
+            </section>}
           </>}
           <h3>Recommended lesson</h3>
           {recommendation ? <>

@@ -5,12 +5,18 @@ import crypto from 'crypto';
  */
 const DEFAULT_SECRET = 'netdrill-default-secure-secret-key-2026';
 
+/** Resolves the signing key and allows the development fallback only outside production. */
+function sessionKey(secret?: string): string | undefined {
+  return secret?.trim() || process.env.SESSION_SECRET?.trim() ||
+    (process.env.NODE_ENV === 'production' ? undefined : DEFAULT_SECRET);
+}
+
 /**
  * Verifies whether a user-submitted password matches the configured access password.
  * Comparison is case-insensitive and trims external whitespace.
  *
  * @param input - The raw password entered by the user.
- * @param expected - Optional expected password string (defaults to APP_PASSWORD env var or 'havaianas').
+ * @param expected - Optional expected password string (defaults to APP_PIN, then APP_PASSWORD).
  * @returns True if the password matches, false otherwise.
  *
  * @example
@@ -20,14 +26,14 @@ const DEFAULT_SECRET = 'netdrill-default-secure-secret-key-2026';
  * ```
  */
 export function verifyPassword(input: string, expected?: string): boolean {
-  const target = (expected || process.env.APP_PASSWORD || 'havaianas').trim().toLowerCase();
-  const candidate = (input || '').trim().toLowerCase();
+  const target = Buffer.from((expected ?? (process.env.APP_PIN?.trim() || process.env.APP_PASSWORD) ?? '').trim().toLowerCase());
+  const candidate = Buffer.from((input || '').trim().toLowerCase());
 
-  if (!candidate || candidate.length !== target.length) {
+  if (!candidate.length || candidate.length !== target.length) {
     return false;
   }
 
-  return crypto.timingSafeEqual(Buffer.from(candidate), Buffer.from(target));
+  return crypto.timingSafeEqual(candidate, target);
 }
 
 /**
@@ -38,7 +44,8 @@ export function verifyPassword(input: string, expected?: string): boolean {
  * @returns Base64 encoded signed session token string.
  */
 export function generateSessionToken(secret?: string, validityDays = 30): string {
-  const key = secret || process.env.SESSION_SECRET || DEFAULT_SECRET;
+  const key = sessionKey(secret);
+  if (!key) throw new Error('Session signing is not configured.');
   const expiresAt = Date.now() + validityDays * 24 * 60 * 60 * 1000;
   const payload = `netdrill:${expiresAt}`;
   const signature = crypto.createHmac('sha256', key).update(payload).digest('hex');
@@ -57,7 +64,8 @@ export function isValidSessionToken(token: string, secret?: string): boolean {
   if (!token) return false;
 
   try {
-    const key = secret || process.env.SESSION_SECRET || DEFAULT_SECRET;
+    const key = sessionKey(secret);
+    if (!key) return false;
     const decoded = Buffer.from(token, 'base64').toString('utf-8');
     const parts = decoded.split(':');
 

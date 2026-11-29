@@ -1,3 +1,4 @@
+import { generateSessionToken } from '../src/lib/auth';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { NextRequest } from 'next/server';
 import * as dbModule from '../src/lib/db';
@@ -8,7 +9,7 @@ import { POST as postProgress } from '../src/app/api/progress/route';
 import { linuxPack } from './fixtures/content';
 
 const json = (url: string, body: unknown) =>
-  new NextRequest(url, { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json' } });
+  new NextRequest(url, { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json', cookie: `netdrill_session=${generateSessionToken()}` } });
 
 describe('progress APIs', () => {
   let db: ReturnType<typeof dbModule.getDbClient>;

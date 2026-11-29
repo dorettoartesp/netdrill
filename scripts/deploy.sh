@@ -6,6 +6,11 @@ set -euo pipefail
 # Provisions serverless database on Turso and deploys Next.js app to Vercel.
 # ==============================================================================
 
+if [[ -z "${APP_PIN:-}" || -z "${SESSION_SECRET:-}" ]]; then
+  echo "Set APP_PIN and SESSION_SECRET through the production secret store before deploying." >&2
+  exit 1
+fi
+
 echo "=== [1/5] Checking Tooling and CLI Prerequisites ==="
 
 # Check Turso CLI
@@ -57,32 +62,24 @@ REMOTE_TURSO_TOKEN=$("${TURSO_BIN}" db tokens create "${DB_NAME}")
 echo "✓ Turso Database URL: ${REMOTE_TURSO_URL}"
 
 echo "=== [3/5] Applying Schema Migrations to Remote Database ==="
-# Content is uploaded through /import; there is no seed data.
+# Keep command-centric storage available during transition. Seed the pilot explicitly.
 TURSO_DATABASE_URL="${REMOTE_TURSO_URL}" TURSO_AUTH_TOKEN="${REMOTE_TURSO_TOKEN}" npm run db:migrate
 
 echo "=== [4/5] Configuring Vercel Project & Environment Variables ==="
 # Link project non-interactively
 npx -y vercel link --yes
 
-# Set Production Environment Variables
-APP_PASS="${APP_PASSWORD:-havaianas}"
-GEN_SECRET=$(openssl rand -hex 32 2>/dev/null || date +%s%N | sha256sum | awk '{print $1}')
-
 echo "Setting TURSO_DATABASE_URL..."
-npx -y vercel env add TURSO_DATABASE_URL production "${REMOTE_TURSO_URL}" --force 2>/dev/null || \
-  echo "${REMOTE_TURSO_URL}" | npx -y vercel env add TURSO_DATABASE_URL production
+printf '%s\n' "${REMOTE_TURSO_URL}" | npx -y vercel env add TURSO_DATABASE_URL production --force
 
 echo "Setting TURSO_AUTH_TOKEN..."
-npx -y vercel env add TURSO_AUTH_TOKEN production "${REMOTE_TURSO_TOKEN}" --force 2>/dev/null || \
-  echo "${REMOTE_TURSO_TOKEN}" | npx -y vercel env add TURSO_AUTH_TOKEN production
+printf '%s\n' "${REMOTE_TURSO_TOKEN}" | npx -y vercel env add TURSO_AUTH_TOKEN production --force
 
-echo "Setting APP_PASSWORD..."
-npx -y vercel env add APP_PASSWORD production "${APP_PASS}" --force 2>/dev/null || \
-  echo "${APP_PASS}" | npx -y vercel env add APP_PASSWORD production
+echo "Setting APP_PIN..."
+printf '%s\n' "${APP_PIN}" | npx -y vercel env add APP_PIN production --force
 
 echo "Setting SESSION_SECRET..."
-npx -y vercel env add SESSION_SECRET production "${GEN_SECRET}" --force 2>/dev/null || \
-  echo "${GEN_SECRET}" | npx -y vercel env add SESSION_SECRET production
+printf '%s\n' "${SESSION_SECRET}" | npx -y vercel env add SESSION_SECRET production --force
 
 echo "=== [5/5] Deploying to Vercel Production ==="
 DEPLOY_OUTPUT=$(npx -y vercel --prod --yes)
@@ -95,7 +92,6 @@ if [[ -n "${PROD_URL}" ]]; then
   echo "================================================================================"
   echo "🚀 NetDrill successfully deployed to production!"
   echo "Live URL: ${PROD_URL}"
-  echo "Login Password: ${APP_PASS}"
   echo "================================================================================"
 
   echo "Performing smoke test on ${PROD_URL}..."

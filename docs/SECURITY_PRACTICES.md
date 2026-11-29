@@ -6,8 +6,8 @@
 - **Static Application Security Testing (SAST):** Semgrep runs rules in `.semgrep/rules.yml` enforcing secure coding standards.
 
 ## 2. Authentication and Session Management
-- **Minimalist PIN Protection:** A personal master PIN is verified server-side.
-- **Secure Cookie Flags:** The session cookie is emitted with `HttpOnly`, `SameSite=Strict`, and `Secure` (in production), preventing XSS token theft.
+- **PIN Configuration:** Set `APP_PIN` through the environment. `APP_PASSWORD` remains a compatibility alias. Sign-in requires an explicit PIN and, in production, an explicit `SESSION_SECRET`. Learning and transitional command-centric API handlers independently verify session signatures before reading or writing data.
+- **Secure Cookie Flags:** The session cookie is emitted with `HttpOnly`, `SameSite=Lax`, and `Secure` (in production), preventing XSS token theft.
 
 ## 3. Database Security
 - Turso DB connections utilize HTTPS/TLS and token-based authentication.

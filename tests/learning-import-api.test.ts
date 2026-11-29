@@ -45,8 +45,9 @@ it.each(['', 'forged', generateSessionToken(secret, -1)])('requires a signed, un
 
 it('requires an explicitly configured production secret', async () => {
   vi.stubEnv('SESSION_SECRET', undefined);
-  vi.stubEnv('NODE_ENV', 'production');
   const fallback = generateSessionToken();
+  vi.stubEnv('NODE_ENV', 'production');
+  expect(() => generateSessionToken()).toThrow('Session signing is not configured.');
   expect((await POST(request('', '{}', fallback))).status).toBe(401);
   expect((await GET(request('?topic=linux', undefined, fallback))).status).toBe(401);
 });

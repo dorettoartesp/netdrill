@@ -111,7 +111,7 @@ Verification: 26 focused tests passed after RED. Independent review approved tra
 - [x] Write one coherent module: sockets/TCP/UDP/bind addresses/states; ss and lsof basics, flags, argument formats, default behavior and safety; progressively combine options then interpret results and diagnose loopback-only service. Aim 8–15 meaningful examples per rich command, at least three use cases/pitfalls where applicable. Include official iproute2 ss and lsof documentation references and version scope; label generated output as simulated. Include short and multiline exercises, concept recall, flag recall, corrections, interpretations and scenario steps. Use stable IDs; provide authoring prompt with schema, example, technical verification checklist.
 - [x] Run focused tests, `make check`; commit `feat(content): add verified socket inspection pilot`. This is the exemplar, not a bulk content-generation task.
 
-- [ ] Repeat command verification in a separately provisioned disposable Linux environment during release acceptance.
+- [x] Repeat command verification in a separately provisioned disposable Linux environment during release acceptance. All 16 examples passed in a network-disabled Debian 13 container.
 
 Verification: 9 focused tests passed after RED. Independent review checked all 16 main example forms with disposable loopback fixtures on the Linux host at the cited tool versions. The host did not allow creation of a network namespace. Two CLI seeds against a disposable database reported one pack and 28 entities each. `make check` passed with 284 tests. Type checking passed and `src/lib` coverage was 99.02% lines and 93.66% branches.
 
@@ -199,6 +199,8 @@ Verification: 12 focused tests passed after RED, 351 tests passed in make check,
 - [ ] Run `npm test`, `npx tsc --noEmit`, `npm run build`, `make check`; all must exit 0. Record real commands/results and browser evidence. Review full branch and fix failures before release.
 - [ ] Demonstrate the pilot to the owner and obtain acceptance before widening content. Retire v1 routes and content artifacts only when v2 replacement is available; update tests and references. Keep legacy data untouched unless an explicit reset is chosen. Prefer provisioning a clean Turso DB and switching environment config for production rollback; if resetting an existing DB, use documented explicit target confirmation. Do not reset production merely by executing this plan.
 - [ ] Re-run all gates after final integration; commit `feat: release NetDrill v2 microlearning pilot`. PR/review/merge according to repository governance; deploy only with owner-approved production target.
+
+Local acceptance evidence: 356 tests, typecheck, production build and make check passed. Chromium accepted the pilot on a clean SQLite file and a separate disposable loopback libSQL server. See [acceptance evidence](../../../tests/e2e/learning-acceptance.md). Hosted HML, owner acceptance, dependency remediation and production target approval remain pending.
 
 ### Task 12: Expand content after pilot acceptance
 

@@ -1,3 +1,4 @@
+import { generateSessionToken } from '../src/lib/auth';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { NextRequest } from 'next/server';
 import { GET as getEntry } from '../src/app/api/man/[cmd]/route';
@@ -17,13 +18,13 @@ describe('manual API', () => {
   });
 
   it('GET /api/man lists documents and supports search', async () => {
-    const res = await getCatalog(new NextRequest('http://localhost/api/man?q=ss'));
+    const res = await getCatalog(new NextRequest('http://localhost/api/man?q=ss', { headers: { cookie: `netdrill_session=${generateSessionToken()}` } }));
     expect(res.status).toBe(200);
     expect((await res.json()).map((d: any) => d.id)).toEqual(['linux.ss']);
   });
 
   it('GET /api/man/[id] returns the document without AI fields', async () => {
-    const res = await getEntry(new NextRequest('http://localhost/api/man/linux.ss'), { params: { cmd: 'linux.ss' } });
+    const res = await getEntry(new NextRequest('http://localhost/api/man/linux.ss', { headers: { cookie: `netdrill_session=${generateSessionToken()}` } }), { params: { cmd: 'linux.ss' } });
     expect(res.status).toBe(200);
     const json = await res.json();
     expect(json.body.name).toBe('ss');
@@ -32,7 +33,7 @@ describe('manual API', () => {
   });
 
   it('GET /api/man/[id] returns 404 for unknown ids', async () => {
-    const res = await getEntry(new NextRequest('http://localhost/api/man/linux.nope'), { params: { cmd: 'linux.nope' } });
+    const res = await getEntry(new NextRequest('http://localhost/api/man/linux.nope', { headers: { cookie: `netdrill_session=${generateSessionToken()}` } }), { params: { cmd: 'linux.nope' } });
     expect(res.status).toBe(404);
     expect(await res.json()).toEqual({ error: 'No manual entry found for this command.' });
   });

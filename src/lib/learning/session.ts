@@ -21,7 +21,7 @@ export function allocateMinutes(minutes: number, allocation: Allocation): Alloca
 /** A public session entry without exercise answers. */
 export interface SessionItem { id: string; topic: string; title: string; minutes: number; dueAt?: string }
 /** Public session preview. Untimed sessions have no minute allocation. */
-export interface SessionPlan { minutes: number | null; allocation: Allocation | null; review: SessionItem[]; practice: SessionItem[]; learn: SessionItem[] }
+export interface SessionPlan { minutes: number | null; allocation: Allocation | null; review: SessionItem[]; practice: SessionItem[]; learn: SessionItem[]; initialReview: SessionItem | null }
 
 /** Interleaves voluntary items by topic while keeping authored order within each topic. */
 function interleave(items: SessionItem[]): SessionItem[] {
@@ -45,7 +45,7 @@ export async function buildLearningSession(db: Client, options: { topics: string
   const { rows } = await db.execute({
     sql: `SELECT e.id, e.kind, e.topic, r.due_at,
       json_extract(e.body, '$.title') AS title, json_extract(e.body, '$.type') AS type,
-      json_extract(e.body, '$.estimatedMinutes') AS minutes,
+      json_extract(e.body, '$.estimatedMinutes') AS minutes, json_extract(e.body, '$.answer.kind') AS answer_kind,
       (SELECT a.evidence FROM learning_attempts a WHERE a.exercise_id = e.id AND a.completed_at IS NOT NULL
         AND a.mode != 'guided' ORDER BY a.completed_at DESC, a.attempt_id LIMIT 1) AS evidence
       FROM learning_entities e LEFT JOIN learning_review_state r ON r.exercise_id = e.id
@@ -57,12 +57,22 @@ export async function buildLearningSession(db: Client, options: { topics: string
     args: [JSON.stringify(topics), JSON.stringify(topics)],
   });
   const available: Record<Bucket, SessionItem[]> = { review: [], practice: [], learn: [] };
+  let initialReview: SessionItem | null = null;
+  let initialReviewIsCommand = false;
   for (const row of rows) {
     const id = String(row.id);
     const item = { id, topic: String(row.topic), title: String(row.title ?? id.split('.').slice(1).join(' ').replaceAll('-', ' ')),
       minutes: Number(row.minutes ?? (row.kind === 'lesson' ? 10 : 3)) };
     if (row.kind === 'lesson') available.learn.push(item);
     else if (isExerciseModeAllowed(row.type as Exercise['type'], 'review')) {
+      // Prefer direct command recall for an introduction to review. Exclude scenarios
+      // because a later step can switch to a manual rubric.
+      const isCommand = row.type === 'command-recall';
+      if (row.due_at === null && row.type !== 'troubleshooting' && row.answer_kind !== 'self-assessed' &&
+          (!initialReview || (isCommand && !initialReviewIsCommand))) {
+        initialReview = item;
+        initialReviewIsCommand = isCommand;
+      }
       if (typeof row.due_at === 'string' && row.due_at <= now.toISOString()) available.review.push({ ...item, dueAt: row.due_at });
       else if (row.evidence) {
         const evidence = JSON.parse(String(row.evidence)) as RecallEvidence;
@@ -72,8 +82,8 @@ export async function buildLearningSession(db: Client, options: { topics: string
   }
   available.review.sort((a, b) => a.dueAt!.localeCompare(b.dueAt!) || a.id.localeCompare(b.id));
   available.practice = interleave(available.practice);
-  if (minutes === null) return { ...available, minutes, allocation: null };
-  const plan: SessionPlan = { review: [], practice: [], learn: [], minutes, allocation: requested };
+  if (minutes === null) return { ...available, minutes, allocation: null, initialReview };
+  const plan: SessionPlan = { review: [], practice: [], learn: [], minutes, allocation: requested, initialReview };
   const used: Allocation = { review: 0, practice: 0, learn: 0 };
   /** Fills one bucket while accounting for approximate item durations. */
   function fill(key: Bucket, budget: number) {

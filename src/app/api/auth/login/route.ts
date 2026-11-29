@@ -11,7 +11,7 @@ export async function POST(req: NextRequest) {
   try {
     const { password } = await req.json();
 
-    if (!verifyPassword(password)) {
+    if (typeof password !== 'string' || (process.env.NODE_ENV === 'production' && !process.env.SESSION_SECRET?.trim()) || !verifyPassword(password)) {
       return NextResponse.json(
         { error: 'Incorrect password. Please try again.' },
         { status: 401 }

@@ -1,3 +1,4 @@
+import { generateSessionToken } from '../src/lib/auth';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { NextRequest } from 'next/server';
 import { POST } from '../src/app/api/import/route';
@@ -8,7 +9,7 @@ function req(body: string, query = '') {
   return new NextRequest(`http://localhost/api/import${query}`, {
     method: 'POST',
     body,
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', cookie: `netdrill_session=${generateSessionToken()}` },
   });
 }
 

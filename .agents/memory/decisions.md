@@ -23,3 +23,6 @@ Chronological record of technical, architectural, and governance decisions agree
 
 ## 2026-11-28
 - **Learning Storage Coexistence (ADR-0007):** Learning schema version 1 for `netdrill.pack/v2` lives alongside command-centric schema version 2 for `netdrill.pack/v1`. Additive initialization supersedes the prior startup reset decision. Unsupported versions are refused. Learning reset is an explicit CLI operation and requires independent target confirmation, with production authorization also required for every remote target.
+
+## 2026-11-29
+- **Pilot release boundary:** Local acceptance and disposable libSQL HTTP rehearsal establish candidate behavior. Hosted HML validation, owner pilot acceptance and approved production targets govern cutover. The transitional v1 routes independently verify signed sessions. `APP_PIN` is canonical, `APP_PASSWORD` is a compatibility alias, and production requires an explicit signing secret.

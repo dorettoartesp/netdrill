@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { hasLearningSession } from '@/lib/learning/session-auth';
 import { getDbClient } from '@/lib/db';
 import { runMigrations } from '@/lib/migrate';
 import { getDocument } from '@/lib/content/catalog';
@@ -13,6 +14,9 @@ export const dynamic = 'force-dynamic';
  * @returns 200 with the entry, 404 when unknown, 500 with a generic message.
  */
 export async function GET(_req: NextRequest, { params }: { params: { cmd: string } }) {
+  if (!hasLearningSession(_req.cookies.get('netdrill_session')?.value)) {
+    return NextResponse.json({ error: 'A valid session is required.' }, { status: 401 });
+  }
   try {
     const id = decodeURIComponent(params?.cmd ?? '').trim().toLowerCase();
     const db = getDbClient();

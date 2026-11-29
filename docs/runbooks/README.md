@@ -14,3 +14,8 @@ Standard operating procedures for service deployment, health monitoring, inciden
 ## 3. Incident Management & Rollback Strategy
 1. **Rollback Procedure:** Always ensure migrations are backward-compatible. In case of production failures, immediately rollback deployment pods to the previous container image release.
 2. **Database Recovery:** In case of data inconsistency, restore from point-in-time recovery (PITR) snapshots.
+
+## NetDrill release procedures
+
+- [Pilot release and acceptance](netdrill-v2-release.md)
+- [Explicit learning storage reset](learning-reset.md)

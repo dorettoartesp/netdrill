@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { hasLearningSession } from '@/lib/learning/session-auth';
 import { getDbClient } from '@/lib/db';
 import { calculateSM2 } from '@/lib/sm2';
 
@@ -9,6 +10,9 @@ import { calculateSM2 } from '@/lib/sm2';
  * @returns NextResponse with updated repetition count and due date.
  */
 export async function POST(req: NextRequest) {
+  if (!hasLearningSession(req.cookies.get('netdrill_session')?.value)) {
+    return NextResponse.json({ error: 'A valid session is required.' }, { status: 401 });
+  }
   try {
     const { drillId, grade = 5 } = await req.json();
 

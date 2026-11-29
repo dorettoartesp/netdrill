@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { hasLearningSession } from '@/lib/learning/session-auth';
 import { getDbClient } from '@/lib/db';
 import { runMigrations } from '@/lib/migrate';
 
@@ -9,6 +10,9 @@ import { runMigrations } from '@/lib/migrate';
  * @returns JSON response confirming update status.
  */
 export async function POST(req: NextRequest) {
+  if (!hasLearningSession(req.cookies.get('netdrill_session')?.value)) {
+    return NextResponse.json({ error: 'A valid session is required.' }, { status: 401 });
+  }
   try {
     const body = await req.json();
     const { drillId, isFavorite, needsReview } = body;
