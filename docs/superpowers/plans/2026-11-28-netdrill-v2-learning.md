@@ -93,10 +93,12 @@ Verification: 26 focused tests passed after RED. Independent review also verifie
 
 **Interfaces:** importLearningPack(db:Client, raw:unknown, opts:{dryRun:boolean}):Promise<LearningImportResult>; exportLearningPack(db:Client,topic:string):Promise<LearningPack>; getLearningEntity(db,id):Promise<LearningEntity|null>; listLearningEntities(db,filter:{topic?:string;kind?:EntityKind}):Promise<LearningEntity[]>; searchReference(db,query:string):Promise<LearningEntity[]>.
 
-- [ ] Tests: dry run writes nothing; full import commits all records; repeated import same IDs creates zero duplicates and preserves review history; invalid reference or failure mid-transaction changes nothing; absent records remain; conflicting kind rejected; export→import round trip reproduces IDs and semantic content; changing exercise assessment semantics under same ID rejected after attempts exist; new ID accepted; empty/non-JSON/over-2-MiB/unauthenticated API requests rejected.
-- [ ] Run `npx vitest run tests/learning-import.test.ts tests/learning-import-api.test.ts`; expect failures.
-- [ ] Use existing authenticated route/middleware patterns, bounded 2 MiB body, validation, atomic writes and deterministic export. Merge catalog graph before validating; verify inside write transaction. API POST returns structured summary, issues and warnings; GET with topic exports. Exclude attempts and review state from content exports. Provide stable ordering for lesson sequence. Keep authoring/admin API separate from student attempt responses.
-- [ ] Run focused tests and `make check`; commit `feat(content): import export and query learning packs`.
+- [x] Tests: dry run writes nothing; full import commits all records; repeated import same IDs creates zero duplicates and preserves review history; invalid reference or failure mid-transaction changes nothing; absent records remain; conflicting kind rejected; export→import round trip reproduces IDs and semantic content; changing exercise assessment semantics under same ID rejected after attempts exist; new ID accepted; empty/non-JSON/over-2-MiB/unauthenticated API requests rejected.
+- [x] Run `npx vitest run tests/learning-import.test.ts tests/learning-import-api.test.ts`; expect failures.
+- [x] Use existing authenticated route/middleware patterns, bounded 2 MiB body, validation, atomic writes and deterministic export. Merge catalog graph before validating; verify inside write transaction. API POST returns structured summary, issues and warnings; GET with topic exports. Exclude attempts and review state from content exports. Provide stable ordering for lesson sequence. Keep authoring/admin API separate from student attempt responses.
+- [x] Run focused tests and `make check`; commit `feat(content): import export and query learning packs`.
+
+Verification: 26 focused tests passed after RED. Independent review approved transactional import, catalog, export and the authoring API. `make check` passed with 275 tests in 35 files. Type checking passed and `src/lib` coverage was 98.90% lines and 92.82% branches.
 
 ### Task 5: Pilot content and authoring process
 

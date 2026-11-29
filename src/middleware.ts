@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 
 /**
  * Next.js Edge Middleware guarding protected application routes.
- * Checks for the presence of the authenticated session cookie.
+ * Checks for the session cookie. The learning authoring endpoint verifies its own session.
  *
  * @param req - Incoming NextRequest instance.
  * @returns NextResponse allowing continuation or redirecting to `/login`.
@@ -14,6 +14,7 @@ export function middleware(req: NextRequest) {
   if (
     pathname.startsWith('/login') ||
     pathname.startsWith('/api/auth') ||
+    pathname === '/api/learning/import' ||
     pathname.startsWith('/_next') ||
     pathname.includes('.')
   ) {

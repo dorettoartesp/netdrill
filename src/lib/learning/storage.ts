@@ -1,4 +1,4 @@
-import type { Client } from '@libsql/client';
+import type { Client, InStatement, Transaction } from '@libsql/client';
 
 /** Version of the learning storage, independent of the legacy pack database. */
 export const LEARNING_SCHEMA_VERSION = '1';
@@ -71,8 +71,21 @@ const LEARNING_SCHEMA = [
   'CREATE INDEX main.idx_learning_review_state_due ON learning_review_state(due_at)',
 ];
 
+const INITIALIZE_LEARNING_STATEMENTS: InStatement[] = [
+  ...LEARNING_SCHEMA,
+  {
+    sql: "INSERT INTO main.learning_schema_meta (key, value) VALUES ('version', ?)",
+    args: [LEARNING_SCHEMA_VERSION],
+  },
+];
+
+/** Initializes an absent learning schema within the caller's write transaction. */
+export async function createLearningStorage(transaction: Transaction): Promise<void> {
+  await transaction.batch(INITIALIZE_LEARNING_STATEMENTS);
+}
+
 /** Returns the visible learning schema version, or null when its metadata table is absent. */
-export async function readLearningSchemaVersion(db: Client): Promise<string | null> {
+export async function readLearningSchemaVersion(db: Pick<Transaction, 'execute'>): Promise<string | null> {
   const metadata = await db.execute(
     "SELECT 1 FROM main.sqlite_schema WHERE type = 'table' AND name = 'learning_schema_meta' COLLATE NOCASE",
   );
@@ -94,13 +107,7 @@ export async function initializeLearningStorage(db: Client): Promise<void> {
   if (version !== null) throw new Error('The existing learning schema version is unsupported.');
 
   try {
-    await db.batch([
-      ...LEARNING_SCHEMA,
-      {
-        sql: "INSERT INTO main.learning_schema_meta (key, value) VALUES ('version', ?)",
-        args: [LEARNING_SCHEMA_VERSION],
-      },
-    ], 'write');
+    await db.batch(INITIALIZE_LEARNING_STATEMENTS, 'write');
   } catch (error) {
     // An initializer that committed first owns the schema. Unversioned names are never adopted.
     if (await readLearningSchemaVersion(db) === LEARNING_SCHEMA_VERSION) return;

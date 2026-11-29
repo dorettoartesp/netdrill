@@ -58,4 +58,6 @@ The legacy command-centric `schema_meta` version `2` stores `netdrill.pack/v1` c
 
 Independent entities use stable text identifiers. JSON bodies and state are stored as text. Write timestamps in ISO 8601 UTC format so ordering works consistently. Foreign keys describe the relationships and enforce them where supported. Consumers validate references before writing because foreign-key enforcement can vary by connection.
 
+Learning pack imports validate incoming and retained references in the same transaction that writes entities and indexes their links. Preview and topic export read the catalog without initializing learning storage. Writes use a local file or a remote libSQL database because the libSQL 0.14 client detaches local in-memory connections for interactive transactions. The [authoring API](api/learning-contract.md) requires a signed session and serves packs containing authored answers.
+
 See the [storage decision](adr/0007-isolate-learning-storage.md) and [reset runbook](runbooks/learning-reset.md).

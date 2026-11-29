@@ -12,23 +12,24 @@ export interface LearningEntity {
   body: unknown;
 }
 
-const collections = {
+/** Maps stored entity kinds to the corresponding authoring collections. */
+export const learningCollections = {
   module: 'modules', lesson: 'lessons', competency: 'competencies', concept: 'concepts',
   command: 'commands', procedure: 'procedures', exercise: 'exercises', source: 'sources',
 } as const;
 
-type CollectionKind = keyof typeof collections;
+type CollectionKind = keyof typeof learningCollections;
 type LocatedEntity = Omit<LearningEntity, 'kind' | 'body'> & { path: string } & (
   { kind: 'topic'; body: LearningPack['topic'] } |
-  { [Kind in CollectionKind]: { kind: Kind; body: LearningPack[(typeof collections)[Kind]][number] } }[CollectionKind]
+  { [Kind in CollectionKind]: { kind: Kind; body: LearningPack[(typeof learningCollections)[Kind]][number] } }[CollectionKind]
 );
 
 /** Locates each parsed record at its authored field path. */
 function locateEntities(pack: LearningPack): LocatedEntity[] {
   const topic = pack.topic.slug;
   const records: LocatedEntity[] = [{ id: topic, kind: 'topic', topic, body: pack.topic, path: 'topic' }];
-  for (const kind of Object.keys(collections) as CollectionKind[]) {
-    const collection = collections[kind];
+  for (const kind of Object.keys(learningCollections) as CollectionKind[]) {
+    const collection = learningCollections[kind];
     pack[collection].forEach((body, index) => {
       records.push({ id: body.id, kind, topic, body, path: `${collection}[${index}]` } as LocatedEntity);
     });
@@ -101,9 +102,14 @@ const instructionalKinds: readonly EntityKind[] = ['module', 'lesson', 'competen
  *
  * @param pack - The structurally validated incoming learning pack.
  * @param existing - Catalog records stored from previously validated packs.
+ * @param onLink - Optional consumer of resolved cross-entity relationships.
  * @returns Path-specific errors that prevent importing the pack.
  */
-export function validateReferences(pack: LearningPack, existing: ReadonlyMap<string, LearningEntity>): ContentIssue[] {
+export function validateReferences(
+  pack: LearningPack,
+  existing: ReadonlyMap<string, LearningEntity>,
+  onLink?: (fromId: string, toId: string, relation: string) => void,
+): ContentIssue[] {
   const issues: ContentIssue[] = [];
   const incoming = locateEntities(pack);
   const catalog = new Map(incoming.map((record) => [record.id, record]));
@@ -126,28 +132,6 @@ export function validateReferences(pack: LearningPack, existing: ReadonlyMap<str
       catalog.set(id, { ...record, path: `catalog[${id}]` } as LocatedEntity);
     }
   }
-
-  /** Finds an entity of an expected kind or records the failed reference. */
-  const check = (id: string, path: string, ...kinds: EntityKind[]): LocatedEntity | undefined => {
-    const record = catalog.get(id);
-    if (!record) {
-      report(path, 'unknown-reference', `Unknown reference "${id}".`);
-    } else if (!kinds.includes(record.kind)) {
-      report(path, 'wrong-reference-kind', `Expected ${kinds.join(' or ')}, but "${id}" is ${record.kind}.`);
-    } else {
-      return record;
-    }
-  };
-
-  /** Checks a list of references and returns its resolved edges. */
-  const checkList = (ids: readonly string[] | undefined, path: string, ...kinds: EntityKind[]): Edge[] => {
-    const edges: Edge[] = [];
-    ids?.forEach((target, index) => {
-      const field = `${path}[${index}]`;
-      if (check(target, field, ...kinds)) edges.push({ target, path: field });
-    });
-    return edges;
-  };
 
   /** Indexes command options, arguments, examples or scenario steps by local ID. */
   function indexLocal<T extends { id: string }>(items: readonly T[], path: string): Map<string, T> {
@@ -182,6 +166,29 @@ export function validateReferences(pack: LearningPack, existing: ReadonlyMap<str
   };
 
   for (const { id, kind, body, path } of Array.from(catalog.values())) {
+    /** Finds an entity of an expected kind or records the failed reference. */
+    const check = (targetId: string, field: string, ...kinds: EntityKind[]): LocatedEntity | undefined => {
+      const record = catalog.get(targetId);
+      if (!record) {
+        report(field, 'unknown-reference', `Unknown reference "${targetId}".`);
+      } else if (!kinds.includes(record.kind)) {
+        report(field, 'wrong-reference-kind', `Expected ${kinds.join(' or ')}, but "${targetId}" is ${record.kind}.`);
+      } else {
+        onLink?.(id, targetId, field.slice(path.length + 1).split(/[.\[]/, 1)[0]);
+        return record;
+      }
+    };
+
+    /** Checks a list of references and returns its resolved edges. */
+    const checkList = (ids: readonly string[] | undefined, path: string, ...kinds: EntityKind[]): Edge[] => {
+      const edges: Edge[] = [];
+      ids?.forEach((target, index) => {
+        const field = `${path}[${index}]`;
+        if (check(target, field, ...kinds)) edges.push({ target, path: field });
+      });
+      return edges;
+    };
+
     switch (kind) {
       case 'module':
         body.lessonIds.forEach((lessonId, index) => {
