@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Curriculum | NetDrill</title>
+  <script>
+    // Honor the navigation theme and fall back to saved preference when available.
+    const requestedTheme = new URLSearchParams(location.search).get('theme');
+    let initialTheme = requestedTheme;
+    if (!initialTheme) {
+      try { initialTheme = localStorage.getItem('netdrill-learning-theme'); } catch { /* Storage is optional. */ }
+    }
+    if (initialTheme === 'light') document.documentElement.dataset.theme = 'light';
+  </script>
+  <style>
+:root {
+  color-scheme: dark;
+  --bg: #0c0e14;
+  --surface: #12151e;
+  --terminal: #0f121a;
+  --line: #2c3549;
+  --control: #627087;
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+  --green: #22c55e;
+  --cyan: #3bc6dc;
+  --selected: #182923;
+  --error: #ff9191;
+  --mono: "JetBrains Mono", "Fira Code", ui-monospace, Consolas, monospace;
+  --sans: system-ui, sans-serif;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f7f9fb;
+  --surface: #fff;
+  --terminal: #eaf0f6;
+  --line: #ccd6e1;
+  --control: #687a8e;
+  --text: #121e2e;
+  --muted: #475870;
+  --green: #086734;
+  --cyan: #006379;
+  --selected: #e1f1e7;
+  --error: #9b2323;
+}
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 1rem/1.6 var(--sans); }
+::selection { background: var(--green); color: var(--bg); }
+:focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
+a { color: var(--cyan); text-underline-offset: 0.2em; }
+a:hover { color: var(--text); }
+button, input, select { font: inherit; }
+input, select, button { color: var(--text); background: var(--surface); border: 1px solid var(--control); border-radius: 4px; min-height: 44px; padding: 0.45rem 0.75rem; }
+input, select { width: 100%; caret-color: var(--green); }
+input::placeholder { color: var(--muted); }
+button { cursor: pointer; }
+button:hover:not(:disabled), select:hover { border-color: var(--green); }
+button:disabled { color: var(--muted); cursor: wait; }
+.wrap { width: min(100% - clamp(2rem, 7vw, 7rem), 76rem); margin-inline: auto; }
+.skip { position: absolute; left: 1rem; top: 1rem; padding: 0.5rem; background: var(--surface); transform: translateY(-200%); z-index: 2; }
+.skip:focus { transform: none; }
+header { background: var(--surface); border-bottom: 1px solid var(--line); }
+.header { min-height: 4rem; display: flex; align-items: center; gap: clamp(1rem, 4vw, 3.5rem); }
+.brand, .nav a { display: inline-flex; gap: 0.65rem; min-height: 44px; align-items: center; text-decoration: none; }
+.brand { color: var(--text); font: 700 1.05rem var(--mono); }
+.brand svg { width: 1.25rem; height: 1.25rem; color: var(--green); }
+.nav { display: flex; gap: 1.5rem; align-self: stretch; }
+.nav a { color: var(--muted); border-block: 2px solid transparent; }
+.nav a[aria-current="page"] { color: var(--text); border-bottom-color: var(--green); }
+.nav a:hover { color: var(--text); }
+.theme { margin-left: auto; white-space: nowrap; font-size: 0.875rem; }
+main { padding-block: clamp(1.75rem, 4vw, 3.5rem) 4rem; min-height: 75vh; }
+h1, h2, h3, h4, p { margin-top: 0; }
+h1, h2, h3 { line-height: 1.18; text-wrap: balance; }
+h1 { font-size: clamp(2rem, 5vw, 3.75rem); letter-spacing: -0.038em; margin-bottom: 0.8rem; }
+h2 { font-size: clamp(1.375rem, 3vw, 2rem); letter-spacing: -0.025em; margin-bottom: 0.75rem; }
+h3 { font-size: 1.15rem; margin-bottom: 0.55rem; }
+h4 { margin-bottom: 0.5rem; }
+p { max-width: 69ch; margin-bottom: 0.85rem; }
+ul, ol { padding-inline-start: 1.35rem; }
+li + li { margin-top: 0.45rem; }
+code, pre, .mono, .meta { font-family: var(--mono); }
+code { overflow-wrap: anywhere; }
+.meta, .muted { color: var(--muted); }
+.meta { font-size: 0.82rem; margin-bottom: 0.6rem; }
+.lede { color: var(--muted); font-size: clamp(1rem, 2vw, 1.2rem); }
+.breadcrumb { display: flex; align-items: center; flex-wrap: wrap; gap: 0.6rem; margin: -1rem 0 1rem; color: var(--muted); font: 0.875rem var(--mono); }
+.breadcrumb a, .text-link { display: inline-flex; align-items: center; min-height: 44px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0.45rem 0.85rem; border: 1px solid var(--control); border-radius: 4px; text-decoration: none; color: var(--text); }
+.btn:hover { border-color: var(--green); }
+.primary { color: var(--bg); border-color: var(--green); background: var(--green); font-weight: 700; }
+.primary:hover { color: var(--bg); text-decoration: underline; }
+.columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, 21rem); gap: clamp(1.5rem, 4vw, 4rem); align-items: start; }
+.two-col { grid-template-columns: minmax(13rem, 17rem) minmax(0, 1fr); }
+.section { border-top: 1px solid var(--line); padding-top: 1.5rem; margin-top: 1.75rem; scroll-margin-top: 1.25rem; }
+.intro { margin-bottom: 2rem; }
+.panel { padding: clamp(1rem, 3vw, 1.5rem); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; min-width: 0; }
+.recommendation { margin-top: 1.75rem; }
+.recommendation h2 { margin-bottom: 0.45rem; }
+.list { padding: 0; margin: 1rem 0; list-style: none; border-top: 1px solid var(--line); }
+.list li { margin: 0; border-bottom: 1px solid var(--line); }
+.list a { display: flex; align-items: center; min-height: 44px; color: var(--text); text-decoration: none; }
+.list a:hover, .list a[aria-current="location"] { background: var(--selected); }
+.catalog a { padding: 1rem 0.75rem; justify-content: space-between; gap: 1rem; }
+.catalog .meta { margin: 0; }
+.term-preview { margin-bottom: 1.2rem; }
+pre { margin: 0; padding: 0.9rem 1rem; overflow: auto; color: var(--text); background: var(--terminal); border: 1px solid var(--line); border-radius: 4px; font-size: 0.86rem; line-height: 1.55; }
+pre + pre { border-top: 0; }
+.output-label { margin-top: 0.8rem; }
+.prompt { color: var(--green); user-select: none; }
+.toc { position: sticky; top: 1rem; }
+.toc h2 { font: 700 1rem var(--mono); }
+.toc ul { list-style: none; padding: 0; margin: 0; }
+.toc a { display: flex; min-height: 44px; align-items: center; }
+.toc li { margin: 0; }
+article, .columns > * { min-width: 0; }
+.anatomy { margin-bottom: 1rem; }
+details { border-block-end: 1px solid var(--line); }
+summary { min-height: 44px; display: list-item; align-content: center; cursor: pointer; }
+details > :last-child { margin-bottom: 1rem; }
+.example { margin-top: 1.05rem; }
+.field { display: block; margin-bottom: 0.45rem; font-weight: 600; }
+.form-row { display: flex; gap: 0.65rem; align-items: start; }
+.form-row button { flex-shrink: 0; }
+.search-results { margin-top: 1.5rem; }
+.search-results .list a { display: grid; gap: 0.15rem; padding: 0.65rem 0.75rem; }
+.search-results .list a[aria-current="location"] { box-shadow: inset 0 0 0 1px var(--control); border-radius: 4px; }
+.search-results .meta { margin: 0; }
+.error { color: var(--error); }
+.notice { min-height: 1.6rem; margin: 0.5rem 0 0; color: var(--muted); }
+.notice:empty { display: none; }
+.result-detail { scroll-margin-top: 1rem; }
+.result-detail + .result-detail { margin-top: 1.5rem; }
+.controls { display: flex; align-items: center; flex-wrap: wrap; gap: 0.65rem; }
+.space-top { margin-top: 1rem; }
+@media (max-width: 1023px) {
+  .columns { gap: 1.5rem; grid-template-columns: minmax(0, 1fr) minmax(13rem, 16rem); }
+  .two-col { grid-template-columns: minmax(11rem, 13rem) minmax(0, 1fr); }
+}
+@media (max-width: 767px) {
+  .columns, .two-col { grid-template-columns: 1fr; }
+  .header { display: grid; grid-template-columns: 1fr auto; padding-top: 0.5rem; column-gap: 0.75rem; row-gap: 0; }
+  .nav { grid-row: 2; grid-column: 1 / -1; gap: 1.25rem; }
+  .toc { position: static; }
+  .toc ul { display: grid; grid-template-columns: 1fr 1fr; }
+  .catalog a { flex-wrap: wrap; gap: 0.25rem 1rem; }
+}
+.dashboard .recommendation, .dashboard aside { margin-top: 0; }
+.reference-columns { grid-template-columns: minmax(15rem, 19rem) minmax(0, 1fr); }
+.form-row input { min-width: 0; }
+.anatomy h4 { font-size: 0.95rem; }
+.anatomy + .text-link { margin-bottom: 0.75rem; }
+@media (max-width: 1023px) {
+  .reference-columns { grid-template-columns: minmax(14rem, 16rem) minmax(0, 1fr); }
+}
+@media (max-width: 767px) {
+  .reference-columns { grid-template-columns: 1fr; }
+  .search-results .list { display: grid; grid-template-columns: 1fr 1fr; gap: 0 0.5rem; }
+}
+a, button, summary { min-inline-size: 44px; }
+.nav a { justify-content: center; }
+@media (max-width: 767px) {
+  .header { padding-bottom: 0.35rem; }
+  .nav { grid-column: 1; }
+  .theme { grid-column: 2; grid-row: 2; }
+}
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header>
+    <div class="wrap header">
+      <a class="brand" data-screen href="../learning-dashboard/index.html" aria-label="NetDrill home">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m4 5 6 7-6 7m8 0h8"/></svg>
+        NetDrill
+      </a>
+      <nav class="nav" aria-label="Primary">
+        <a data-screen href="../learning-dashboard/index.html" aria-current="page">Learn</a>
+        <a data-screen href="../learning-reference/index.html">Reference</a>
+      </nav>
+      <button class="theme" type="button">Light theme</button>
+    </div>
+  </header>
+  <main id="main" class="wrap">
+    <div class="intro">
+      <h1>Learn</h1>
+      <p class="lede">Build practical command-line skills through concepts, worked examples, and practice.</p>
+    </div>
+    <div class="columns dashboard">
+      <div>
+        <section class="panel recommendation" aria-labelledby="recommendation">
+          <p class="meta" id="recommendation">Recommended lesson</p>
+          <h2>Socket inspection</h2>
+          <p>Start here to identify TCP listeners and explain why a service bound to loopback is reachable only from the same host.</p>
+          <p class="meta">Foundation · 20 minutes</p>
+          <a class="btn primary" data-screen href="../learning-lesson/index.html">Start lesson</a>
+        </section>
+        <section class="section" aria-labelledby="linux">
+          <h2 id="linux">Linux</h2>
+          <p>Linux command-line operations and diagnostics.</p>
+          <h3>Networking</h3>
+          <p>Inspect Linux sockets and explain the reachability of a local service.</p>
+          <ol class="list catalog">
+            <li><a data-screen href="../learning-lesson/index.html"><strong>Socket inspection</strong><span class="meta">Foundation · 20 minutes</span></a></li>
+          </ol>
+          <h3>Advanced example</h3>
+          <p>Study the TCP state and numeric port examples first if you are new to socket filters.</p>
+          <a class="text-link" data-screen href="../learning-lesson/index.html?example=lesson-example-ss-established#examples">Select existing connections on the service port</a>
+        </section>
+      </div>
+      <aside class="section" aria-labelledby="reference">
+        <h2 id="reference">Technical reference</h2>
+        <p>Look up a command, option, argument, concept, or procedure.</p>
+        <div class="term-preview"><pre><code><span class="prompt" aria-hidden="true">$ </span>ss -ltn &#x27;sport = :18080&#x27;</code></pre></div>
+        <a class="text-link" data-screen href="../learning-reference/index.html">Browse the reference</a>
+      </aside>
+    </div>
+  </main>
+  <script>
+
+// Keep the selected theme while navigating between prototype screens.
+const themeButton = document.querySelector('.theme');
+function setTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  themeButton.textContent = theme === 'dark' ? 'Light theme' : 'Dark theme';
+}
+setTheme(document.documentElement.dataset.theme);
+themeButton.addEventListener('click', () => {
+  const theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  setTheme(theme);
+  try { localStorage.setItem('netdrill-learning-theme', theme); } catch { /* Storage is optional. */ }
+  document.querySelectorAll('a[data-screen]').forEach(link => {
+    const url = new URL(link.href);
+    url.searchParams.set('theme', theme);
+    link.href = url.href;
+  });
+});
+
+if (requestedTheme === 'light' || requestedTheme === 'dark') {
+  document.querySelectorAll('a[data-screen]').forEach(link => {
+    const url = new URL(link.href);
+    url.searchParams.set('theme', document.documentElement.dataset.theme);
+    link.href = url.href;
+  });
+}
+  </script>
+</body>
+</html>
