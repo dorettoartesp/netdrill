@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Home | NetDrill</title>
+  <script>
+    // Honor the navigation theme and fall back to saved preference when available.
+    const requestedTheme = new URLSearchParams(location.search).get('theme');
+    let initialTheme = requestedTheme;
+    if (!initialTheme) {
+      try { initialTheme = localStorage.getItem('netdrill-learning-theme'); } catch { /* Storage is optional. */ }
+    }
+    if (initialTheme === 'light') document.documentElement.dataset.theme = 'light';
+  </script>
+  <style>
+
+:root {
+  color-scheme: dark;
+  --bg: #0c0e14;
+  --surface: #12151e;
+  --terminal: #0f121a;
+  --line: #2c3549;
+  --control: #627087;
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+  --green: #22c55e;
+  --cyan: #3bc6dc;
+  --selected: #182923;
+  --error: #ff9191;
+  --mono: "JetBrains Mono", "Fira Code", ui-monospace, Consolas, monospace;
+  --sans: system-ui, sans-serif;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f7f9fb;
+  --surface: #fff;
+  --terminal: #eaf0f6;
+  --line: #ccd6e1;
+  --control: #687a8e;
+  --text: #121e2e;
+  --muted: #475870;
+  --green: #086734;
+  --cyan: #006379;
+  --selected: #e1f1e7;
+  --error: #9b2323;
+}
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 1rem/1.6 var(--sans); }
+::selection { background: var(--green); color: var(--bg); }
+:focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
+a { color: var(--cyan); text-underline-offset: 0.2em; }
+a:hover { color: var(--text); }
+button, input, select { font: inherit; }
+input, select, button { color: var(--text); background: var(--surface); border: 1px solid var(--control); border-radius: 4px; min-height: 44px; padding: 0.45rem 0.75rem; }
+input, select { width: 100%; caret-color: var(--green); }
+input::placeholder { color: var(--muted); }
+button { cursor: pointer; }
+button:hover:not(:disabled), select:hover { border-color: var(--green); }
+button:disabled { color: var(--muted); cursor: wait; }
+.wrap { width: min(100% - clamp(2rem, 7vw, 7rem), 76rem); margin-inline: auto; }
+.skip { position: absolute; left: 1rem; top: 1rem; padding: 0.5rem; background: var(--surface); transform: translateY(-200%); z-index: 2; }
+.skip:focus { transform: none; }
+header { background: var(--surface); border-bottom: 1px solid var(--line); }
+.header { min-height: 4rem; display: flex; align-items: center; gap: clamp(1rem, 4vw, 3.5rem); }
+.brand, .nav a { display: inline-flex; gap: 0.65rem; min-height: 44px; align-items: center; text-decoration: none; }
+.brand { color: var(--text); font: 700 1.05rem var(--mono); }
+.brand svg { width: 1.25rem; height: 1.25rem; color: var(--green); }
+.nav { display: flex; gap: 1.5rem; align-self: stretch; }
+.nav a { color: var(--muted); border-block: 2px solid transparent; }
+.nav a[aria-current="page"] { color: var(--text); border-bottom-color: var(--green); }
+.nav a:hover { color: var(--text); }
+.theme { margin-left: auto; white-space: nowrap; font-size: 0.875rem; }
+main { padding-block: clamp(1.75rem, 4vw, 3.5rem) 4rem; min-height: 75vh; }
+h1, h2, h3, h4, p { margin-top: 0; }
+h1, h2, h3 { line-height: 1.18; text-wrap: balance; }
+h1 { font-size: clamp(2rem, 5vw, 3.75rem); letter-spacing: -0.038em; margin-bottom: 0.8rem; }
+h2 { font-size: clamp(1.375rem, 3vw, 2rem); letter-spacing: -0.025em; margin-bottom: 0.75rem; }
+h3 { font-size: 1.15rem; margin-bottom: 0.55rem; }
+h4 { margin-bottom: 0.5rem; }
+p { max-width: 69ch; margin-bottom: 0.85rem; }
+ul, ol { padding-inline-start: 1.35rem; }
+li + li { margin-top: 0.45rem; }
+code, pre, .mono, .meta { font-family: var(--mono); }
+code { overflow-wrap: anywhere; }
+.meta, .muted { color: var(--muted); }
+.meta { font-size: 0.82rem; margin-bottom: 0.6rem; }
+.lede { color: var(--muted); font-size: clamp(1rem, 2vw, 1.2rem); }
+.breadcrumb { display: flex; align-items: center; flex-wrap: wrap; gap: 0.6rem; margin: -1rem 0 1rem; color: var(--muted); font: 0.875rem var(--mono); }
+.breadcrumb a, .text-link { display: inline-flex; align-items: center; min-height: 44px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0.45rem 0.85rem; border: 1px solid var(--control); border-radius: 4px; text-decoration: none; color: var(--text); }
+.btn:hover { border-color: var(--green); }
+.primary { color: var(--bg); border-color: var(--green); background: var(--green); font-weight: 700; }
+.primary:hover { color: var(--bg); text-decoration: underline; }
+.columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, 21rem); gap: clamp(1.5rem, 4vw, 4rem); align-items: start; }
+.two-col { grid-template-columns: minmax(13rem, 17rem) minmax(0, 1fr); }
+.section { border-top: 1px solid var(--line); padding-top: 1.5rem; margin-top: 1.75rem; scroll-margin-top: 1.25rem; }
+.intro { margin-bottom: 2rem; }
+.panel { padding: clamp(1rem, 3vw, 1.5rem); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; min-width: 0; }
+textarea { display:block; width:100%; min-height:8rem; resize:vertical; padding:1rem; margin-block:.5rem; background:var(--terminal); color:var(--text); font:1rem/1.6 var(--mono); border:1px solid var(--control); border-radius:4px; }
+.actions,.symbols {display:flex; flex-wrap:wrap; gap:.5rem; margin-block:1rem;}
+button {min-width:44px}
+pre {padding:1rem;background:var(--terminal);border:1px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere}
+fieldset { border:0; padding:0; margin:1rem 0; }
+.option { display:flex; gap:.75rem; align-items:center; min-height:44px; }
+.option input { width:1.25rem; min-height:initial; }
+.error { color:var(--error) }
+@media(min-width:768px){.symbols{display:none}}
+@media(max-width:767px){.columns{grid-template-columns:1fr}.header{flex-wrap:wrap;gap:.75rem}.nav{gap:.75rem}}
+  .layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.25fr); gap:1.5rem; }
+.panel { padding:clamp(1rem, 3vw, 1.6rem); background:var(--surface); border:1px solid var(--line); border-radius:6px; margin-bottom:1.25rem; }
+.field { display:block; font-weight:600; margin-bottom:1rem; }
+fieldset { margin:0 0 1rem; border:1px solid var(--line); min-width:0; }
+.split { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.65rem; }
+.split label { display:block; }
+.metrics { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.65rem; }
+.metrics div { background:var(--terminal); padding:.6rem; }
+.metrics dd { margin:0; font:700 1rem var(--mono); }
+.error { color:var(--error); }
+@media(max-width:767px) { .layout { grid-template-columns:minmax(0,1fr); } .header { flex-wrap:wrap; gap:.5rem 1rem; } .theme { margin-left:auto; } }
+
+.header {flex-wrap:wrap;padding-block:.45rem}.nav{flex-wrap:wrap;gap:.25rem .65rem}.nav a{padding-inline:.38rem}
+.actions>a,.actions>button{min-height:44px}.summary{display:flex;flex-wrap:wrap;gap:.5rem 1.5rem;padding:0;list-style:none}.summary li{margin:0}.label{display:block;font-weight:650}.workspace{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:1.5rem}.result{margin-top:1rem}.field{margin-bottom:1rem}.status{min-height:1.6em}.nav a:hover{border-bottom-color:var(--control)}
+@media(max-width:1023px){.nav{order:2;width:100%}}@media(max-width:767px){.workspace{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="header wrap"><a class="brand" href="../learning-home/index.html">NetDrill</a><button id="theme" class="theme" type="button">Light theme</button><nav aria-label="Primary" class="nav">
+<a href="../learning-dashboard/index.html">Learn</a><a href="../learning-practice/index.html">Practice</a><a href="../learning-review/index.html">Review</a><a href="../learning-reference/index.html">Reference</a><a href="../learning-import/index.html">Import</a>
+</nav></div></header>
+
+<main id="main" class="wrap">
+<div class="intro"><h1>Home</h1><p class="lede">Learning workspace</p></div>
+<div class="workspace">
+<div id="catalog">
+<section class="panel" aria-labelledby="recommend"><p class="meta">Recommended lesson · Linux Networking</p><h2 id="recommend">Socket inspection</h2><p>Identify listening TCP sockets and determine which local addresses a service can accept connections on.</p><p class="meta">Foundation · About 20 minutes</p><a class="btn primary" href="../learning-lesson/index.html">Start lesson</a></section>
+<section class="section"><h2>Curriculum</h2><a class="text-link" href="../learning-dashboard/index.html">Browse all lessons</a></section>
+</div>
+<section id="empty" class="panel" hidden aria-labelledby="empty-title"><h2 id="empty-title">No learning packs</h2><p>Import a v2 JSON pack to add lessons and exercises. For a local installation, run the documented seed command.</p><a class="btn primary" href="../learning-import/index.html">Import content</a></section>
+<aside class="panel"><h2>Continue learning</h2><div class="actions"><a class="btn" href="../learning-practice/index.html">Open practice</a><a class="btn" href="../learning-review/index.html">Plan review</a><a class="btn" href="../learning-reference/index.html">Browse reference</a></div></aside>
+</div>
+<section class="section"><label class="label" for="home-state">Preview state</label><select id="home-state"><option value="ready">Seeded catalog</option><option value="empty">Empty catalog</option></select></section>
+</main>
+<script>
+// Apply the theme and preserve it across prototype navigation.
+const toggle=document.querySelector('#theme');
+function setTheme(theme){
+  document.documentElement.dataset.theme=theme;
+  toggle.textContent=theme==='light'?'Dark theme':'Light theme';
+  try{localStorage.setItem('netdrill-learning-theme',theme)}catch{}
+  for(const link of document.querySelectorAll('a[href^="../"]')){
+    const url=new URL(link.href);url.searchParams.set('theme',theme);link.href=url.href;
+  }
+}
+setTheme(document.documentElement.dataset.theme);
+toggle.onclick=()=>setTheme(document.documentElement.dataset.theme==='light'?'dark':'light');
+document.querySelector('#home-state').onchange=(event)=>{const empty=event.target.value==='empty';document.querySelector('#empty').hidden=!empty;document.querySelector('#catalog').hidden=empty;};</script>
+</body>
+</html>

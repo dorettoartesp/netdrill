@@ -1,0 +1,1680 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Import content | NetDrill</title>
+  <script>
+    // Honor the navigation theme and fall back to saved preference when available.
+    const requestedTheme = new URLSearchParams(location.search).get('theme');
+    let initialTheme = requestedTheme;
+    if (!initialTheme) {
+      try { initialTheme = localStorage.getItem('netdrill-learning-theme'); } catch { /* Storage is optional. */ }
+    }
+    if (initialTheme === 'light') document.documentElement.dataset.theme = 'light';
+  </script>
+  <style>
+
+:root {
+  color-scheme: dark;
+  --bg: #0c0e14;
+  --surface: #12151e;
+  --terminal: #0f121a;
+  --line: #2c3549;
+  --control: #627087;
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+  --green: #22c55e;
+  --cyan: #3bc6dc;
+  --selected: #182923;
+  --error: #ff9191;
+  --mono: "JetBrains Mono", "Fira Code", ui-monospace, Consolas, monospace;
+  --sans: system-ui, sans-serif;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f7f9fb;
+  --surface: #fff;
+  --terminal: #eaf0f6;
+  --line: #ccd6e1;
+  --control: #687a8e;
+  --text: #121e2e;
+  --muted: #475870;
+  --green: #086734;
+  --cyan: #006379;
+  --selected: #e1f1e7;
+  --error: #9b2323;
+}
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 1rem/1.6 var(--sans); }
+::selection { background: var(--green); color: var(--bg); }
+:focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
+a { color: var(--cyan); text-underline-offset: 0.2em; }
+a:hover { color: var(--text); }
+button, input, select { font: inherit; }
+input, select, button { color: var(--text); background: var(--surface); border: 1px solid var(--control); border-radius: 4px; min-height: 44px; padding: 0.45rem 0.75rem; }
+input, select { width: 100%; caret-color: var(--green); }
+input::placeholder { color: var(--muted); }
+button { cursor: pointer; }
+button:hover:not(:disabled), select:hover { border-color: var(--green); }
+button:disabled { color: var(--muted); cursor: wait; }
+.wrap { width: min(100% - clamp(2rem, 7vw, 7rem), 76rem); margin-inline: auto; }
+.skip { position: absolute; left: 1rem; top: 1rem; padding: 0.5rem; background: var(--surface); transform: translateY(-200%); z-index: 2; }
+.skip:focus { transform: none; }
+header { background: var(--surface); border-bottom: 1px solid var(--line); }
+.header { min-height: 4rem; display: flex; align-items: center; gap: clamp(1rem, 4vw, 3.5rem); }
+.brand, .nav a { display: inline-flex; gap: 0.65rem; min-height: 44px; align-items: center; text-decoration: none; }
+.brand { color: var(--text); font: 700 1.05rem var(--mono); }
+.brand svg { width: 1.25rem; height: 1.25rem; color: var(--green); }
+.nav { display: flex; gap: 1.5rem; align-self: stretch; }
+.nav a { color: var(--muted); border-block: 2px solid transparent; }
+.nav a[aria-current="page"] { color: var(--text); border-bottom-color: var(--green); }
+.nav a:hover { color: var(--text); }
+.theme { margin-left: auto; white-space: nowrap; font-size: 0.875rem; }
+main { padding-block: clamp(1.75rem, 4vw, 3.5rem) 4rem; min-height: 75vh; }
+h1, h2, h3, h4, p { margin-top: 0; }
+h1, h2, h3 { line-height: 1.18; text-wrap: balance; }
+h1 { font-size: clamp(2rem, 5vw, 3.75rem); letter-spacing: -0.038em; margin-bottom: 0.8rem; }
+h2 { font-size: clamp(1.375rem, 3vw, 2rem); letter-spacing: -0.025em; margin-bottom: 0.75rem; }
+h3 { font-size: 1.15rem; margin-bottom: 0.55rem; }
+h4 { margin-bottom: 0.5rem; }
+p { max-width: 69ch; margin-bottom: 0.85rem; }
+ul, ol { padding-inline-start: 1.35rem; }
+li + li { margin-top: 0.45rem; }
+code, pre, .mono, .meta { font-family: var(--mono); }
+code { overflow-wrap: anywhere; }
+.meta, .muted { color: var(--muted); }
+.meta { font-size: 0.82rem; margin-bottom: 0.6rem; }
+.lede { color: var(--muted); font-size: clamp(1rem, 2vw, 1.2rem); }
+.breadcrumb { display: flex; align-items: center; flex-wrap: wrap; gap: 0.6rem; margin: -1rem 0 1rem; color: var(--muted); font: 0.875rem var(--mono); }
+.breadcrumb a, .text-link { display: inline-flex; align-items: center; min-height: 44px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0.45rem 0.85rem; border: 1px solid var(--control); border-radius: 4px; text-decoration: none; color: var(--text); }
+.btn:hover { border-color: var(--green); }
+.primary { color: var(--bg); border-color: var(--green); background: var(--green); font-weight: 700; }
+.primary:hover { color: var(--bg); text-decoration: underline; }
+.columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, 21rem); gap: clamp(1.5rem, 4vw, 4rem); align-items: start; }
+.two-col { grid-template-columns: minmax(13rem, 17rem) minmax(0, 1fr); }
+.section { border-top: 1px solid var(--line); padding-top: 1.5rem; margin-top: 1.75rem; scroll-margin-top: 1.25rem; }
+.intro { margin-bottom: 2rem; }
+.panel { padding: clamp(1rem, 3vw, 1.5rem); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; min-width: 0; }
+textarea { display:block; width:100%; min-height:8rem; resize:vertical; padding:1rem; margin-block:.5rem; background:var(--terminal); color:var(--text); font:1rem/1.6 var(--mono); border:1px solid var(--control); border-radius:4px; }
+.actions,.symbols {display:flex; flex-wrap:wrap; gap:.5rem; margin-block:1rem;}
+button {min-width:44px}
+pre {padding:1rem;background:var(--terminal);border:1px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere}
+fieldset { border:0; padding:0; margin:1rem 0; }
+.option { display:flex; gap:.75rem; align-items:center; min-height:44px; }
+.option input { width:1.25rem; min-height:initial; }
+.error { color:var(--error) }
+@media(min-width:768px){.symbols{display:none}}
+@media(max-width:767px){.columns{grid-template-columns:1fr}.header{flex-wrap:wrap;gap:.75rem}.nav{gap:.75rem}}
+  .layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.25fr); gap:1.5rem; }
+.panel { padding:clamp(1rem, 3vw, 1.6rem); background:var(--surface); border:1px solid var(--line); border-radius:6px; margin-bottom:1.25rem; }
+.field { display:block; font-weight:600; margin-bottom:1rem; }
+fieldset { margin:0 0 1rem; border:1px solid var(--line); min-width:0; }
+.split { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.65rem; }
+.split label { display:block; }
+.metrics { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.65rem; }
+.metrics div { background:var(--terminal); padding:.6rem; }
+.metrics dd { margin:0; font:700 1rem var(--mono); }
+.error { color:var(--error); }
+@media(max-width:767px) { .layout { grid-template-columns:minmax(0,1fr); } .header { flex-wrap:wrap; gap:.5rem 1rem; } .theme { margin-left:auto; } }
+
+.header {flex-wrap:wrap;padding-block:.45rem}.nav{flex-wrap:wrap;gap:.25rem .65rem}.nav a{padding-inline:.38rem}
+.actions>a,.actions>button{min-height:44px}.summary{display:flex;flex-wrap:wrap;gap:.5rem 1.5rem;padding:0;list-style:none}.summary li{margin:0}.label{display:block;font-weight:650}.workspace{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:1.5rem}.result{margin-top:1rem}.field{margin-bottom:1rem}.status{min-height:1.6em}.nav a:hover{border-bottom-color:var(--control)}
+@media(max-width:1023px){.nav{order:2;width:100%}}@media(max-width:767px){.workspace{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="header wrap"><a class="brand" href="../learning-home/index.html">NetDrill</a><button id="theme" class="theme" type="button">Light theme</button><nav aria-label="Primary" class="nav">
+<a href="../learning-dashboard/index.html">Learn</a><a href="../learning-practice/index.html">Practice</a><a href="../learning-review/index.html">Review</a><a href="../learning-reference/index.html">Reference</a><a href="../learning-import/index.html">Import</a>
+</nav></div></header>
+
+<main id="main" class="wrap">
+<div class="intro"><h1>Import content</h1><p class="lede">Preview a NetDrill v2 pack before applying it to the learning catalog.</p></div>
+<div class="workspace"><div>
+<form id="pack-form" class="panel"><div class="field"><label class="label" for="file">JSON pack</label><input id="file" type="file" accept=".json,application/json"></div>
+<div class="actions"><button type="button" id="sample">Load valid sample</button><button type="button" id="invalid">Load invalid sample</button></div>
+<div class="field"><label class="label" for="json">Pack JSON</label><textarea id="json" required spellcheck="false"></textarea></div>
+<button type="submit" class="primary" id="preview">Preview import</button>
+</form>
+<section class="panel result" id="result" aria-labelledby="results-title" hidden><h2 id="results-title">Import preview</h2><div id="details"></div>
+<div class="actions"><button class="primary" type="button" id="confirm" disabled>Confirm import</button></div>
+<label class="option"><input id="fail" type="checkbox"> Simulate a save failure</label>
+</section><p class="status" id="status" role="status" aria-live="polite"></p>
+</div><aside class="panel"><h2>Pack tools</h2><p>Use the v2 schema and authoring prompt to prepare a pack.</p><div class="actions"><a class="btn" href="../../docs/api/learning-pack.schema.json" download>Download v2 schema</a><a class="btn" href="../../prompts/gerador-conteudo.md">Open authoring prompt</a><a class="btn" href="../../content/v2/linux-networking.json" download>Download pilot pack</a></div>
+<h3>Export</h3><p>Download the Linux Networking pilot pack for this preview.</p><a class="btn" href="../../content/v2/linux-networking.json" download>Export pilot pack</a></aside></div>
+</main>
+<script type="application/json" id="pilot-pack">{
+  "format": "netdrill.pack/v2",
+  "topic": {
+    "slug": "linux",
+    "title": "Linux",
+    "description": "Linux command-line operations and diagnostics."
+  },
+  "modules": [
+    {
+      "id": "linux.networking",
+      "title": "Networking",
+      "description": "Inspect Linux sockets and explain the reachability of a local service.",
+      "position": 0,
+      "lessonIds": [
+        "linux.socket-inspection"
+      ]
+    }
+  ],
+  "competencies": [
+    {
+      "id": "linux.identify-listeners",
+      "title": "Identify listeners",
+      "outcome": "Select TCP listening sockets and distinguish them from connected sockets."
+    },
+    {
+      "id": "linux.identify-owners",
+      "title": "Identify owning processes",
+      "outcome": "Attribute a visible socket to a process using its PID."
+    },
+    {
+      "id": "linux.distinguish-binds",
+      "title": "Distinguish bind addresses",
+      "outcome": "Determine whether an IPv4 listener is restricted to loopback or bound more broadly."
+    },
+    {
+      "id": "linux.filter-sockets",
+      "title": "Filter by port and state",
+      "outcome": "Select the desired local port and TCP state using the correct tool-specific syntax."
+    },
+    {
+      "id": "linux.diagnose-local-api",
+      "title": "Diagnose an inaccessible service",
+      "outcome": "Combine socket and ownership evidence to explain why a service intended for local use is available only on loopback."
+    }
+  ],
+  "concepts": [
+    {
+      "id": "linux.socket",
+      "title": "Socket",
+      "explanation": "A socket is a communication endpoint. Programs hold sockets through file descriptors. A local address and port identify where an Internet socket is bound within a network namespace.",
+      "example": "A local API holds a socket bound to 127.0.0.1:18080.",
+      "misconceptions": [
+        "Multiple TCP connections can share the same local port and differ in their peer endpoints."
+      ],
+      "sourceIds": [
+        "linux.ss-manual",
+        "linux.lsof-manual"
+      ]
+    },
+    {
+      "id": "linux.tcp",
+      "title": "TCP",
+      "explanation": "TCP provides a reliable ordered byte stream between connected endpoints. A server listens for new connections and accepts each on a distinct connected socket.",
+      "example": "A server listener and an established connection can both use local port 18080.",
+      "misconceptions": [
+        "Closing an accepted connection does not close the listener."
+      ],
+      "sourceIds": [
+        "linux.ss-manual",
+        "linux.lsof-manual"
+      ]
+    },
+    {
+      "id": "linux.udp",
+      "title": "UDP",
+      "explanation": "UDP carries independent datagrams. A socket can bind to a local port and receive datagrams without accepting a TCP-style connection.",
+      "example": "A bound, unconnected UDP socket appears as UNCONN in ss.",
+      "misconceptions": [
+        "UDP reachability cannot be inferred from the absence of a TCP LISTEN row."
+      ],
+      "sourceIds": [
+        "linux.ss-manual",
+        "linux.lsof-manual"
+      ]
+    },
+    {
+      "id": "linux.bind-address",
+      "title": "Bind addresses",
+      "explanation": "A bind address selects the local interface addresses a socket may receive traffic on. The IPv4 address 127.0.0.1 limits traffic to loopback. An IPv4 wildcard bind, displayed as 0.0.0.0 or *, includes all local IPv4 interfaces.",
+      "example": "A loopback health check can use a socket bound to 127.0.0.1:18080.",
+      "misconceptions": [
+        "A wildcard bind does not establish reachability because routing and firewall policy still apply. IPv6 binds must be interpreted separately."
+      ],
+      "sourceIds": [
+        "linux.ss-manual",
+        "linux.lsof-manual"
+      ]
+    },
+    {
+      "id": "linux.socket-state",
+      "title": "Listening and established sockets",
+      "explanation": "LISTEN marks a TCP socket ready to accept new connections. ESTAB in ss and ESTABLISHED in lsof mark an established TCP connection.",
+      "example": "A connection to the API can produce an ESTAB row while the server still displays its own LISTEN row.",
+      "misconceptions": [
+        "An established connection is evidence of a connection at inspection time. It does not prove that a listener still exists."
+      ],
+      "sourceIds": [
+        "linux.ss-manual",
+        "linux.lsof-manual"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "linux.ss-manual",
+      "title": "iproute2 ss(8)",
+      "url": "https://raw.githubusercontent.com/iproute2/iproute2/v6.19.0/man/man8/ss.8",
+      "version": "iproute2 6.19.0",
+      "platform": "Linux",
+      "verifiedOn": "2026-11-29"
+    },
+    {
+      "id": "linux.lsof-manual",
+      "title": "lsof(8)",
+      "url": "https://raw.githubusercontent.com/lsof-org/lsof/4.99.4/Lsof.8",
+      "version": "lsof 4.99.4",
+      "platform": "Linux",
+      "verifiedOn": "2026-11-29"
+    }
+  ],
+  "commands": [
+    {
+      "id": "linux.ss",
+      "name": "ss",
+      "summary": "Inspect sockets and their states.",
+      "synopsis": "ss [options] [ FILTER ]",
+      "defaultBehavior": "Lists open, connected sockets and omits listening sockets by default.",
+      "description": "Start with ss to identify local bind addresses, TCP states and visible owners. Use state and endpoint filters when unrelated connections make the output difficult to interpret.",
+      "platform": "Linux",
+      "version": "iproute2 6.19.0",
+      "flags": [
+        {
+          "id": "tcp",
+          "forms": [
+            "-t",
+            "--tcp"
+          ],
+          "purpose": "Restrict the display to TCP sockets.",
+          "defaultBehavior": "The tool may display multiple socket families.",
+          "whenToUse": "When investigating a TCP service.",
+          "examples": [
+            "ss -t"
+          ]
+        },
+        {
+          "id": "udp",
+          "forms": [
+            "-u",
+            "--udp"
+          ],
+          "purpose": "Restrict the display to UDP sockets.",
+          "defaultBehavior": "The tool may display multiple socket families.",
+          "whenToUse": "When checking a datagram receiver.",
+          "examples": [
+            "ss -lun"
+          ]
+        },
+        {
+          "id": "listening",
+          "forms": [
+            "-l",
+            "--listening"
+          ],
+          "purpose": "Select listening sockets and, for UDP, bound unconnected receivers.",
+          "defaultBehavior": "Listening sockets are excluded from the default view.",
+          "whenToUse": "When distinguishing services awaiting traffic from connected sockets.",
+          "examples": [
+            "ss -lt"
+          ]
+        },
+        {
+          "id": "numeric",
+          "forms": [
+            "-n",
+            "--numeric"
+          ],
+          "purpose": "Show numeric ports without resolving service names.",
+          "defaultBehavior": "Known port numbers may appear as service names.",
+          "whenToUse": "When the application configuration specifies a port number.",
+          "examples": [
+            "ss -ltn"
+          ]
+        },
+        {
+          "id": "processes",
+          "forms": [
+            "-p",
+            "--processes"
+          ],
+          "purpose": "Show visible processes using each socket.",
+          "defaultBehavior": "Process metadata is not requested.",
+          "whenToUse": "When attributing a known local listener to an application.",
+          "examples": [
+            "ss -ltnp 'sport = :18080'"
+          ],
+          "constraints": [
+            "Only visible process metadata is displayed."
+          ]
+        }
+      ],
+      "arguments": [
+        {
+          "id": "socket-filter",
+          "syntax": "[src|dst|sport|dport] [operator] [endpoint]",
+          "format": "A socket predicate, optionally quoted as one shell argument. A numeric port alone uses the :PORT form.",
+          "acceptedValues": [
+            "sport = :PORT for a local port",
+            "dport = :PORT for a peer port"
+          ],
+          "required": false,
+          "examples": [
+            "sport = :18080",
+            "dport = :18080"
+          ]
+        },
+        {
+          "id": "tcp-state",
+          "syntax": "state STATE",
+          "format": "A state selector followed by the filter, if used.",
+          "acceptedValues": [
+            "listening",
+            "established",
+            "time-wait"
+          ],
+          "required": false,
+          "examples": [
+            "state established"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "id": "default",
+          "title": "Read the default view",
+          "scenario": "An active local client is connected to an API.",
+          "command": "ss",
+          "tokens": [],
+          "output": {
+            "type": "simulated",
+            "text": "Netid State Recv-Q Send-Q Local Address:Port Peer Address:Port\ntcp ESTAB   0      0        127.0.0.1:18080     127.0.0.1:41726"
+          },
+          "interpretation": "The established row confirms an active connection. The default view excludes the API listener.",
+          "difficulty": "foundation"
+        },
+        {
+          "id": "tcp",
+          "title": "Restrict the view to TCP",
+          "scenario": "Separate TCP traffic from the other socket families on the API host.",
+          "command": "ss -t",
+          "tokens": [
+            {
+              "type": "flag",
+              "id": "tcp",
+              "token": "t",
+              "explanation": "Restrict the view to TCP sockets."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "State   Recv-Q Send-Q Local Address:Port  Peer Address:Port\nESTAB   0      0        127.0.0.1:18080     127.0.0.1:41726"
+          },
+          "interpretation": "The row shows TCP connection state and separates the local endpoint from the peer endpoint.",
+          "difficulty": "foundation"
+        },
+        {
+          "id": "tcp-listen",
+          "title": "Display TCP listeners",
+          "scenario": "Check whether the API has a TCP socket waiting for connections.",
+          "command": "ss -lt",
+          "tokens": [
+            {
+              "type": "flag",
+              "id": "listening",
+              "token": "l",
+              "explanation": "Select listening sockets or bound unconnected UDP receivers."
+            },
+            {
+              "type": "flag",
+              "id": "tcp",
+              "token": "t",
+              "explanation": "Restrict the view to TCP sockets."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "State   Recv-Q Send-Q Local Address:Port  Peer Address:Port\nLISTEN  0      128      127.0.0.1:18080       0.0.0.0:*"
+          },
+          "interpretation": "The LISTEN state identifies the server socket accepting connections on local port 18080.",
+          "difficulty": "foundation"
+        },
+        {
+          "id": "numeric",
+          "title": "Keep port numbers visible",
+          "scenario": "Compare the listener against a numeric port in the application configuration.",
+          "command": "ss -ltn",
+          "tokens": [
+            {
+              "type": "flag",
+              "id": "listening",
+              "token": "l",
+              "explanation": "Select listening sockets or bound unconnected UDP receivers."
+            },
+            {
+              "type": "flag",
+              "id": "tcp",
+              "token": "t",
+              "explanation": "Restrict the view to TCP sockets."
+            },
+            {
+              "type": "flag",
+              "id": "numeric",
+              "token": "n",
+              "explanation": "Display numeric ports."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "State   Recv-Q Send-Q Local Address:Port  Peer Address:Port\nLISTEN  0      128      127.0.0.1:18080       0.0.0.0:*"
+          },
+          "interpretation": "The local address column shows the configured numeric port, 18080, and the bound IPv4 address.",
+          "difficulty": "foundation"
+        },
+        {
+          "id": "udp",
+          "title": "Check a datagram receiver",
+          "scenario": "A local metrics collector expects UDP datagrams instead of TCP connections.",
+          "command": "ss -lun",
+          "tokens": [
+            {
+              "type": "flag",
+              "id": "listening",
+              "token": "l",
+              "explanation": "Select listening sockets or bound unconnected UDP receivers."
+            },
+            {
+              "type": "flag",
+              "id": "udp",
+              "token": "u",
+              "explanation": "Restrict the view to UDP sockets."
+            },
+            {
+              "type": "flag",
+              "id": "numeric",
+              "token": "n",
+              "explanation": "Display numeric ports."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "State   Recv-Q Send-Q Local Address:Port  Peer Address:Port\nUNCONN  0      0        127.0.0.1:18081       0.0.0.0:*"
+          },
+          "interpretation": "UNCONN is expected for this UDP receiver. It can accept datagrams without an established connection.",
+          "difficulty": "intermediate"
+        },
+        {
+          "id": "port",
+          "title": "Match the local port",
+          "scenario": "Several listeners are present and only the API port is relevant.",
+          "command": "ss -ltn 'sport = :18080'",
+          "tokens": [
+            {
+              "type": "flag",
+              "id": "listening",
+              "token": "l",
+              "explanation": "Select listening sockets or bound unconnected UDP receivers."
+            },
+            {
+              "type": "flag",
+              "id": "tcp",
+              "token": "t",
+              "explanation": "Restrict the view to TCP sockets."
+            },
+            {
+              "type": "flag",
+              "id": "numeric",
+              "token": "n",
+              "explanation": "Display numeric ports."
+            },
+            {
+              "type": "argument",
+              "id": "socket-filter",
+              "token": "sport = :18080",
+              "explanation": "Match local port 18080. Single quotes let the shell pass the whole expression."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "State   Recv-Q Send-Q Local Address:Port  Peer Address:Port\nLISTEN  0      128      127.0.0.1:18080       0.0.0.0:*"
+          },
+          "interpretation": "The filter constrains the local port. The remaining loopback address explains why other interfaces do not receive traffic on this listener.",
+          "difficulty": "intermediate"
+        },
+        {
+          "id": "established",
+          "title": "Select existing connections on the service port",
+          "scenario": "Check whether a local client has already established a connection to the API.",
+          "command": "ss -tn state established 'sport = :18080'",
+          "tokens": [
+            {
+              "type": "flag",
+              "id": "tcp",
+              "token": "t",
+              "explanation": "Restrict the view to TCP sockets."
+            },
+            {
+              "type": "flag",
+              "id": "numeric",
+              "token": "n",
+              "explanation": "Display numeric ports."
+            },
+            {
+              "type": "literal",
+              "token": "state",
+              "explanation": "Introduce a socket state restriction."
+            },
+            {
+              "type": "argument",
+              "id": "tcp-state",
+              "token": "established",
+              "explanation": "Select TCP sockets with an established connection."
+            },
+            {
+              "type": "argument",
+              "id": "socket-filter",
+              "token": "sport = :18080",
+              "explanation": "Match local port 18080. Single quotes let the shell pass the whole expression."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "Recv-Q Send-Q Local Address:Port  Peer Address:Port\n0      0        127.0.0.1:18080     127.0.0.1:41726"
+          },
+          "interpretation": "The row represents the server end of an established loopback connection. The explicit state filter fixes the state for every row.",
+          "difficulty": "advanced"
+        },
+        {
+          "id": "owner",
+          "title": "Associate a listener with its process",
+          "scenario": "Confirm which visible process holds the loopback API listener.",
+          "command": "ss -ltnp 'sport = :18080'",
+          "tokens": [
+            {
+              "type": "flag",
+              "id": "listening",
+              "token": "l",
+              "explanation": "Select listening sockets or bound unconnected UDP receivers."
+            },
+            {
+              "type": "flag",
+              "id": "tcp",
+              "token": "t",
+              "explanation": "Restrict the view to TCP sockets."
+            },
+            {
+              "type": "flag",
+              "id": "numeric",
+              "token": "n",
+              "explanation": "Display numeric ports."
+            },
+            {
+              "type": "flag",
+              "id": "processes",
+              "token": "p",
+              "explanation": "Request visible process names and IDs."
+            },
+            {
+              "type": "argument",
+              "id": "socket-filter",
+              "token": "sport = :18080",
+              "explanation": "Match local port 18080. Single quotes let the shell pass the whole expression."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "State   Recv-Q Send-Q Local Address:Port  Peer Address:Port Process\nLISTEN  0      128      127.0.0.1:18080       0.0.0.0:*    users:((\"python3\",pid=4242,fd=3))"
+          },
+          "interpretation": "The process annotation identifies Python PID 4242 as a holder of the listener. Address binding and process attribution answer separate diagnostic questions.",
+          "difficulty": "advanced"
+        }
+      ],
+      "conceptIds": [
+        "linux.socket",
+        "linux.tcp",
+        "linux.udp",
+        "linux.bind-address",
+        "linux.socket-state"
+      ],
+      "sourceIds": [
+        "linux.ss-manual"
+      ],
+      "pitfalls": [
+        "The default view omits listeners. Select -l when looking for an accepting TCP socket.",
+        "Filter sport to match the local port and dport to match the peer port.",
+        "A missing process annotation can reflect visibility restrictions. Confirm which namespace and account are in use."
+      ],
+      "useCases": [
+        {
+          "situation": "A local API fails its startup check.",
+          "decision": "Inspect TCP listeners and compare the local port to the configuration."
+        },
+        {
+          "situation": "A datagram collector has no TCP listener.",
+          "decision": "Inspect bound UDP sockets before concluding the receiver has stopped."
+        },
+        {
+          "situation": "A local API is expected to be private to the host.",
+          "decision": "Filter the service port and read the local bind address."
+        }
+      ]
+    },
+    {
+      "id": "linux.lsof",
+      "name": "lsof",
+      "summary": "List open files, including sockets, by process.",
+      "synopsis": "lsof [-nPa] [-i[46][protocol][@host][:port]] [-s p:s] [-p PID]",
+      "defaultBehavior": "Lists all open files of all active processes visible to the inspecting account.",
+      "description": "Use lsof when a socket needs to be correlated with an owning process or descriptor. Constrain the address, port and state to keep socket results focused.",
+      "platform": "Linux",
+      "version": "lsof 4.99.4",
+      "flags": [
+        {
+          "id": "network",
+          "forms": [
+            "-i"
+          ],
+          "purpose": "Select Internet sockets and optionally filter by address family, protocol, address or port.",
+          "defaultBehavior": "The default listing can include open files of any supported kind.",
+          "whenToUse": "When inspecting sockets rather than regular files or local UNIX sockets.",
+          "examples": [
+            "lsof -iTCP"
+          ],
+          "argumentId": "internet-selector",
+          "interactions": [
+            "Use -a to intersect the Internet selection with a PID selection."
+          ]
+        },
+        {
+          "id": "numeric-hosts",
+          "forms": [
+            "-n"
+          ],
+          "purpose": "Suppress host name lookups for Internet addresses.",
+          "defaultBehavior": "Host names may be resolved for display.",
+          "whenToUse": "When comparing an address directly against the configured bind.",
+          "examples": [
+            "lsof -n -iTCP"
+          ]
+        },
+        {
+          "id": "numeric-ports",
+          "forms": [
+            "-P"
+          ],
+          "purpose": "Suppress conversion of port numbers to service names.",
+          "defaultBehavior": "Recognized port numbers may be displayed as service names.",
+          "whenToUse": "When verifying the exact port in a configuration.",
+          "examples": [
+            "lsof -nP -iTCP:18080"
+          ]
+        },
+        {
+          "id": "and",
+          "forms": [
+            "-a"
+          ],
+          "purpose": "Require matching criteria from each specified selection set.",
+          "defaultBehavior": "Independent selection sets such as PID and network criteria are normally combined with OR.",
+          "whenToUse": "When requiring both the known process and the selected socket.",
+          "examples": [
+            "lsof -nP -a -p 4242 -iTCP:18080"
+          ]
+        },
+        {
+          "id": "state",
+          "forms": [
+            "-s"
+          ],
+          "purpose": "With a protocol and state value, select Internet sockets by supported protocol state.",
+          "defaultBehavior": "No protocol state restriction is applied.",
+          "whenToUse": "When separating a TCP listener from established connections.",
+          "examples": [
+            "lsof -nP -a -iTCP:18080 -sTCP:LISTEN"
+          ],
+          "argumentId": "protocol-state",
+          "constraints": [
+            "Use the protocol-specific argument form when filtering socket state."
+          ]
+        },
+        {
+          "id": "pid",
+          "forms": [
+            "-p"
+          ],
+          "purpose": "Select open files belonging to the specified process ID.",
+          "defaultBehavior": "The listing can include any visible process.",
+          "whenToUse": "When validating which sockets a known local service process holds.",
+          "examples": [
+            "lsof -nP -a -p 4242 -iTCP:18080"
+          ],
+          "argumentId": "process-id"
+        }
+      ],
+      "arguments": [
+        {
+          "id": "internet-selector",
+          "syntax": "-i[46][protocol][@host][:port]",
+          "format": "An optional address family followed by protocol, host and port selectors. Attach the selector to -i.",
+          "acceptedValues": [
+            "4 or 6 for address family",
+            "TCP or UDP for protocol",
+            "A host address after @",
+            "A port after :"
+          ],
+          "required": false,
+          "examples": [
+            "-iTCP",
+            "-iTCP@127.0.0.1:18080"
+          ]
+        },
+        {
+          "id": "protocol-state",
+          "syntax": "-s protocol:state",
+          "format": "Protocol and supported state separated by a colon.",
+          "acceptedValues": [
+            "TCP:LISTEN",
+            "TCP:ESTABLISHED"
+          ],
+          "required": false,
+          "examples": [
+            "-sTCP:LISTEN"
+          ]
+        },
+        {
+          "id": "process-id",
+          "syntax": "-p PID",
+          "format": "A decimal process ID, or a comma-separated list of IDs.",
+          "acceptedValues": [
+            "A current visible process ID"
+          ],
+          "required": false,
+          "examples": [
+            "-p 4242"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "id": "default",
+          "title": "Recognize open files in the default listing",
+          "scenario": "Inspect the categories a process can hold, including directories and sockets.",
+          "command": "lsof",
+          "tokens": [],
+          "output": {
+            "type": "simulated",
+            "text": "COMMAND  PID TID TASKCMD USER FD   TYPE DEVICE SIZE/OFF NODE NAME\npython3 4242             demo cwd  DIR  253,0      4096  220 /tmp\npython3 4242             demo 3u   IPv4  61201      0t0  TCP localhost:18080 (LISTEN)"
+          },
+          "interpretation": "The directory and the IPv4 socket are both open-file entries. The default listing includes multiple entry types and visible processes.",
+          "difficulty": "foundation"
+        },
+        {
+          "id": "internet",
+          "title": "Select Internet sockets",
+          "scenario": "Distinguish Internet sockets from directories and regular files in the listing.",
+          "command": "lsof -i",
+          "tokens": [
+            {
+              "type": "flag",
+              "id": "network",
+              "token": "-i",
+              "explanation": "Select Internet sockets with no narrower selector."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "COMMAND  PID USER FD   TYPE DEVICE SIZE/OFF NODE NAME\npython3 4242 demo 3u   IPv4  61201      0t0  TCP localhost:18080 (LISTEN)\npython3 4242 demo 7u   IPv4  61203      0t0  UDP localhost:18081"
+          },
+          "interpretation": "The entries include TCP and UDP sockets, and PID identifies the process that holds each descriptor.",
+          "difficulty": "foundation"
+        },
+        {
+          "id": "tcp",
+          "title": "Restrict to TCP sockets",
+          "scenario": "Investigate a service that uses TCP rather than UDP.",
+          "command": "lsof -iTCP",
+          "tokens": [
+            {
+              "type": "flag",
+              "id": "network",
+              "token": "-iTCP",
+              "explanation": "Select Internet sockets matching the attached selector."
+            },
+            {
+              "type": "argument",
+              "id": "internet-selector",
+              "token": "-iTCP",
+              "explanation": "Match the TCP protocol across supported Internet address families."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "COMMAND  PID USER FD   TYPE DEVICE SIZE/OFF NODE NAME\npython3 4242 demo 3u   IPv4  61201      0t0  TCP localhost:18080 (LISTEN)\npython3 4242 demo 6u   IPv4  61202      0t0  TCP localhost:18080->localhost:41726 (ESTABLISHED)"
+          },
+          "interpretation": "Both LISTEN and ESTABLISHED may appear because the filter selects protocol independently of connection state.",
+          "difficulty": "foundation"
+        },
+        {
+          "id": "udp",
+          "title": "Restrict to UDP sockets",
+          "scenario": "Identify the process holding the metrics receiver socket.",
+          "command": "lsof -iUDP",
+          "tokens": [
+            {
+              "type": "flag",
+              "id": "network",
+              "token": "-iUDP",
+              "explanation": "Select Internet sockets matching the attached selector."
+            },
+            {
+              "type": "argument",
+              "id": "internet-selector",
+              "token": "-iUDP",
+              "explanation": "Match UDP sockets."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "COMMAND  PID USER FD   TYPE DEVICE SIZE/OFF NODE NAME\npython3 4242 demo 7u   IPv4  61203      0t0  UDP localhost:18081"
+          },
+          "interpretation": "The UDP entry still provides an owning PID even though it has no TCP connection state.",
+          "difficulty": "foundation"
+        },
+        {
+          "id": "port",
+          "title": "Narrow the search to a numeric service port",
+          "scenario": "Look up the TCP API by its configured port.",
+          "command": "lsof -nP -iTCP:18080",
+          "tokens": [
+            {
+              "type": "flag",
+              "id": "numeric-hosts",
+              "token": "n",
+              "explanation": "Show numeric local and peer addresses."
+            },
+            {
+              "type": "flag",
+              "id": "numeric-ports",
+              "token": "P",
+              "explanation": "Show numeric port values."
+            },
+            {
+              "type": "flag",
+              "id": "network",
+              "token": "-iTCP:18080",
+              "explanation": "Select Internet sockets matching the attached selector."
+            },
+            {
+              "type": "argument",
+              "id": "internet-selector",
+              "token": "-iTCP:18080",
+              "explanation": "Match TCP endpoints with port 18080."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "COMMAND  PID USER FD   TYPE DEVICE SIZE/OFF NODE NAME\npython3 4242 demo 3u   IPv4  61201      0t0  TCP 127.0.0.1:18080 (LISTEN)\npython3 4242 demo 6u   IPv4  61202      0t0  TCP 127.0.0.1:18080->127.0.0.1:41726 (ESTABLISHED)"
+          },
+          "interpretation": "The port selector can match either the local or peer endpoint. The excerpt shows the listener and server-side connection. Read the state and endpoint direction to distinguish them.",
+          "difficulty": "intermediate"
+        },
+        {
+          "id": "listen",
+          "title": "Filter the selected TCP port to LISTEN",
+          "scenario": "Find only the listening entries on API port 18080.",
+          "command": "lsof -nP -a -iTCP:18080 -sTCP:LISTEN",
+          "tokens": [
+            {
+              "type": "flag",
+              "id": "numeric-hosts",
+              "token": "n",
+              "explanation": "Show numeric local and peer addresses."
+            },
+            {
+              "type": "flag",
+              "id": "numeric-ports",
+              "token": "P",
+              "explanation": "Show numeric port values."
+            },
+            {
+              "type": "flag",
+              "id": "and",
+              "token": "-a",
+              "explanation": "Require each supplied selection set to match."
+            },
+            {
+              "type": "flag",
+              "id": "network",
+              "token": "-iTCP:18080",
+              "explanation": "Select Internet sockets matching the attached selector."
+            },
+            {
+              "type": "argument",
+              "id": "internet-selector",
+              "token": "-iTCP:18080",
+              "explanation": "Match TCP endpoints with port 18080."
+            },
+            {
+              "type": "flag",
+              "id": "state",
+              "token": "-sTCP:LISTEN",
+              "explanation": "Filter by protocol state."
+            },
+            {
+              "type": "argument",
+              "id": "protocol-state",
+              "token": "-sTCP:LISTEN",
+              "explanation": "Use TCP and the LISTEN state."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "COMMAND  PID USER FD   TYPE DEVICE SIZE/OFF NODE NAME\npython3 4242 demo 3u   IPv4  61201      0t0  TCP 127.0.0.1:18080 (LISTEN)"
+          },
+          "interpretation": "The LISTEN state identifies the accepting socket. The NAME column shows the bound address and port.",
+          "difficulty": "intermediate"
+        },
+        {
+          "id": "owner-intersection",
+          "title": "Intersect a known PID with the TCP port",
+          "scenario": "Use the PID reported by ss to verify that the process holds sockets for port 18080.",
+          "command": "lsof -nP -a -p 4242 -iTCP:18080",
+          "tokens": [
+            {
+              "type": "flag",
+              "id": "numeric-hosts",
+              "token": "n",
+              "explanation": "Show numeric local and peer addresses."
+            },
+            {
+              "type": "flag",
+              "id": "numeric-ports",
+              "token": "P",
+              "explanation": "Show numeric port values."
+            },
+            {
+              "type": "flag",
+              "id": "and",
+              "token": "-a",
+              "explanation": "Require each supplied selection set to match."
+            },
+            {
+              "type": "flag",
+              "id": "pid",
+              "token": "-p",
+              "explanation": "Select the specified process."
+            },
+            {
+              "type": "argument",
+              "id": "process-id",
+              "token": "4242",
+              "explanation": "Use the API process ID from the preceding observation."
+            },
+            {
+              "type": "flag",
+              "id": "network",
+              "token": "-iTCP:18080",
+              "explanation": "Select Internet sockets matching the attached selector."
+            },
+            {
+              "type": "argument",
+              "id": "internet-selector",
+              "token": "-iTCP:18080",
+              "explanation": "Match TCP endpoints with port 18080."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "COMMAND  PID USER FD   TYPE DEVICE SIZE/OFF NODE NAME\npython3 4242 demo 3u   IPv4  61201      0t0  TCP 127.0.0.1:18080 (LISTEN)\npython3 4242 demo 6u   IPv4  61202      0t0  TCP 127.0.0.1:18080->127.0.0.1:41726 (ESTABLISHED)"
+          },
+          "interpretation": "The output is limited to matching descriptors held by PID 4242. The same PID can hold both the listener and accepted sockets.",
+          "difficulty": "advanced"
+        },
+        {
+          "id": "loopback-listen",
+          "title": "Confirm the loopback address and owner",
+          "scenario": "Confirm the bind and owning process without widening service exposure.",
+          "command": "lsof -nP -a -iTCP@127.0.0.1:18080 -sTCP:LISTEN",
+          "tokens": [
+            {
+              "type": "flag",
+              "id": "numeric-hosts",
+              "token": "n",
+              "explanation": "Show numeric local and peer addresses."
+            },
+            {
+              "type": "flag",
+              "id": "numeric-ports",
+              "token": "P",
+              "explanation": "Show numeric port values."
+            },
+            {
+              "type": "flag",
+              "id": "and",
+              "token": "-a",
+              "explanation": "Require each supplied selection set to match."
+            },
+            {
+              "type": "flag",
+              "id": "network",
+              "token": "-iTCP@127.0.0.1:18080",
+              "explanation": "Select Internet sockets matching the attached selector."
+            },
+            {
+              "type": "argument",
+              "id": "internet-selector",
+              "token": "-iTCP@127.0.0.1:18080",
+              "explanation": "Match TCP endpoints at address 127.0.0.1 and port 18080."
+            },
+            {
+              "type": "flag",
+              "id": "state",
+              "token": "-sTCP:LISTEN",
+              "explanation": "Filter by protocol state."
+            },
+            {
+              "type": "argument",
+              "id": "protocol-state",
+              "token": "-sTCP:LISTEN",
+              "explanation": "Use TCP and the LISTEN state."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "COMMAND  PID USER FD   TYPE DEVICE SIZE/OFF NODE NAME\npython3 4242 demo 3u   IPv4  61201      0t0  TCP 127.0.0.1:18080 (LISTEN)"
+          },
+          "interpretation": "The visible process holds the loopback listener. Check the broader port listing before concluding there are no additional listeners on other addresses.",
+          "difficulty": "advanced"
+        }
+      ],
+      "conceptIds": [
+        "linux.socket",
+        "linux.tcp",
+        "linux.udp",
+        "linux.bind-address",
+        "linux.socket-state"
+      ],
+      "sourceIds": [
+        "linux.lsof-manual"
+      ],
+      "pitfalls": [
+        "PID and Internet selection are normally unioned. Include -a when requiring both.",
+        "A port selector may match a local or peer endpoint. Read the direction in NAME and check the state.",
+        "Visibility depends on platform, process permissions and the inspection environment. An empty result cannot rule out hidden processes."
+      ],
+      "useCases": [
+        {
+          "situation": "The service port is in use after a restart.",
+          "decision": "Identify the visible process holding the TCP listener before choosing a service-level action."
+        },
+        {
+          "situation": "A known process may have opened multiple sockets.",
+          "decision": "Intersect its PID with the target protocol and port."
+        },
+        {
+          "situation": "A loopback listener must be attributed to an application.",
+          "decision": "Select the address, port and LISTEN state, then read the PID and descriptor."
+        }
+      ]
+    }
+  ],
+  "exercises": [
+    {
+      "id": "linux.recall-loopback",
+      "type": "concept-recall",
+      "prompt": "What scope is implied by the IPv4 bind address 127.0.0.1?",
+      "competencyIds": [
+        "linux.distinguish-binds"
+      ],
+      "difficulty": "foundation",
+      "explanation": "The address identifies IPv4 loopback, which confines direct access to the local host.",
+      "learningIds": [
+        "linux.socket-inspection"
+      ],
+      "executionMode": "simulated",
+      "answer": {
+        "canonical": "loopback",
+        "alternatives": [
+          "local host",
+          "local only"
+        ],
+        "normalization": "case-insensitive-trim"
+      }
+    },
+    {
+      "id": "linux.recall-listen-flag",
+      "type": "flag-recall",
+      "prompt": "Recall the ss option that requests listening sockets.",
+      "competencyIds": [
+        "linux.identify-listeners"
+      ],
+      "difficulty": "foundation",
+      "explanation": "The listening option changes the listing from the default connected view to listening sockets.",
+      "learningIds": [
+        "linux.socket-inspection"
+      ],
+      "executionMode": "simulated",
+      "answer": {
+        "canonical": "-l",
+        "alternatives": [
+          "--listening"
+        ],
+        "normalization": "trim"
+      }
+    },
+    {
+      "id": "linux.practice-listeners",
+      "type": "guided-typing",
+      "prompt": "Practice the numeric TCP listener listing by entering ss -ltn.",
+      "competencyIds": [
+        "linux.identify-listeners"
+      ],
+      "difficulty": "foundation",
+      "explanation": "The options request listeners, restrict the view to TCP and keep port numbers numeric.",
+      "learningIds": [
+        "linux.socket-inspection"
+      ],
+      "executionMode": "simulated",
+      "answer": {
+        "canonical": "ss -ltn",
+        "alternatives": [],
+        "normalization": "trim"
+      }
+    },
+    {
+      "id": "linux.recall-listeners",
+      "type": "command-recall",
+      "prompt": "Using ss, list listening TCP sockets with numeric port values.",
+      "competencyIds": [
+        "linux.identify-listeners"
+      ],
+      "difficulty": "foundation",
+      "explanation": "The listening, TCP and numeric options keep the output focused and easy to compare with configuration.",
+      "learningIds": [
+        "linux.socket-inspection"
+      ],
+      "executionMode": "simulated",
+      "answer": {
+        "canonical": "ss -ltn",
+        "alternatives": [
+          "ss -l -t -n",
+          "ss -tln",
+          "ss --listening --tcp --numeric"
+        ],
+        "normalization": "trim"
+      }
+    },
+    {
+      "id": "linux.fill-service-port",
+      "type": "fill-argument",
+      "prompt": "Complete this template by supplying only the numeric port, including its leading colon: ss -tn state established 'sport = ____'. The API uses local port 18080.",
+      "competencyIds": [
+        "linux.filter-sockets"
+      ],
+      "difficulty": "intermediate",
+      "explanation": "The sport filter targets the local endpoint. The colon introduces a port without an address.",
+      "learningIds": [
+        "linux.socket-inspection"
+      ],
+      "executionMode": "simulated",
+      "answer": {
+        "canonical": ":18080",
+        "alternatives": [],
+        "normalization": "trim"
+      }
+    },
+    {
+      "id": "linux.correct-owner-filter",
+      "type": "command-correction",
+      "prompt": "Correct the two-line record. Preserve the first line, but revise the second to require both PID 4242 and TCP port 18080: \nss -ltnp 'sport = :18080'\nlsof -nP -p 4242 -iTCP:18080",
+      "competencyIds": [
+        "linux.identify-owners"
+      ],
+      "difficulty": "intermediate",
+      "explanation": "The first line inspects the listener and visible owner. The second needs -a so lsof intersects the PID and Internet selections.",
+      "learningIds": [
+        "linux.socket-inspection"
+      ],
+      "executionMode": "simulated",
+      "answer": {
+        "canonical": "ss -ltnp 'sport = :18080'\nlsof -nP -a -p 4242 -iTCP:18080",
+        "alternatives": [
+          "ss -ltnp 'sport = :18080'\nlsof -nP -p 4242 -a -iTCP:18080"
+        ],
+        "normalization": "trim"
+      }
+    },
+    {
+      "id": "linux.interpret-owner",
+      "type": "output-interpretation",
+      "prompt": "Which PID is reported for the process holding the TCP listener?",
+      "competencyIds": [
+        "linux.identify-owners"
+      ],
+      "difficulty": "intermediate",
+      "explanation": "The PID column identifies the holder. The FD column identifies an open descriptor within that process.",
+      "learningIds": [
+        "linux.socket-inspection"
+      ],
+      "executionMode": "simulated",
+      "observation": "Simulated lsof output\nCOMMAND  PID USER FD   TYPE DEVICE SIZE/OFF NODE NAME\npython3 4242 demo 3u   IPv4  61201      0t0  TCP 127.0.0.1:18080 (LISTEN)",
+      "answer": {
+        "canonical": "4242",
+        "alternatives": [],
+        "normalization": "trim"
+      }
+    },
+    {
+      "id": "linux.recall-established-port",
+      "type": "command-recall",
+      "prompt": "A local API accepts connections on TCP port 18080. Use ss to display only established TCP connections whose local port is 18080. Keep the ports numeric.",
+      "competencyIds": [
+        "linux.filter-sockets"
+      ],
+      "difficulty": "advanced",
+      "explanation": "Select TCP with -t, keep ports numeric with -n, select established connections with the state selector, and match the server-side port with sport.",
+      "learningIds": [
+        "linux.socket-inspection"
+      ],
+      "executionMode": "simulated",
+      "answer": {
+        "canonical": "ss -tn state established 'sport = :18080'",
+        "alternatives": [
+          "ss -nt state established 'sport = :18080'",
+          "ss -t -n state established 'sport = :18080'"
+        ],
+        "normalization": "trim"
+      }
+    },
+    {
+      "id": "linux.interpret-bind-scope",
+      "type": "output-interpretation",
+      "prompt": "Match each simulated TCP listener to its IPv4 bind scope. Which mapping is correct?",
+      "competencyIds": [
+        "linux.distinguish-binds"
+      ],
+      "difficulty": "intermediate",
+      "explanation": "The 127.0.0.1 address is local loopback. The 0.0.0.0 address is the IPv4 wildcard. The address 192.0.2.10 is a specific address in this simulation. Routing and filtering can still affect traffic on the wildcard and specific address.",
+      "learningIds": [
+        "linux.socket-inspection"
+      ],
+      "executionMode": "simulated",
+      "observation": "Simulated ss output\nState  Recv-Q Send-Q Local Address:Port  Peer Address:Port\nLISTEN 0      128    127.0.0.1:18080     0.0.0.0:*\nLISTEN 0      128    0.0.0.0:18082       0.0.0.0:*\nLISTEN 0      128    192.0.2.10:18083    0.0.0.0:*",
+      "answer": {
+        "kind": "choice",
+        "options": [
+          {
+            "id": "interface",
+            "text": "18080 uses all local IPv4 interfaces, 18082 uses one specific address, and 18083 uses loopback."
+          },
+          {
+            "id": "wildcard",
+            "text": "18080 uses loopback, 18082 uses all local IPv4 interfaces, and 18083 uses one specific address."
+          },
+          {
+            "id": "loopback",
+            "text": "18080 uses one specific non-loopback address, 18082 uses loopback, and 18083 uses all local IPv4 interfaces."
+          }
+        ],
+        "correctOptionId": "wildcard"
+      }
+    },
+    {
+      "id": "linux.diagnose-loopback",
+      "type": "troubleshooting",
+      "prompt": "A local health check succeeds for the API on port 18080. An observer reports that the API is unavailable on other addresses. Use the simulated observations to verify the restriction and identify the owner.",
+      "competencyIds": [
+        "linux.diagnose-local-api"
+      ],
+      "difficulty": "advanced",
+      "explanation": "The port-wide listener inspection reveals the bind boundary. The independent open-file listing attributes that listener to a process.",
+      "learningIds": [
+        "linux.socket-inspection"
+      ],
+      "executionMode": "simulated",
+      "steps": [
+        {
+          "id": "inspect-bind",
+          "prompt": "What local IPv4 address is shown for the API listener?",
+          "observation": "Simulated output from ss -ltn 'sport = :18080'\nState   Recv-Q Send-Q Local Address:Port  Peer Address:Port\nLISTEN  0      128      127.0.0.1:18080       0.0.0.0:*",
+          "answer": {
+            "canonical": "127.0.0.1",
+            "alternatives": [],
+            "normalization": "trim"
+          },
+          "onCorrect": {
+            "type": "continue",
+            "nextStepId": "confirm-owner",
+            "feedback": "The only listener shown is bound to IPv4 loopback. Confirm the process holding that socket."
+          },
+          "onIncorrect": {
+            "type": "complete",
+            "success": false,
+            "feedback": "Read the local address before the colon. The peer column does not describe the bind."
+          }
+        },
+        {
+          "id": "confirm-owner",
+          "prompt": "Identify the reported PID and explain the reachability implied by the two observations.",
+          "observation": "Simulated output from lsof -nP -a -iTCP:18080 -sTCP:LISTEN\nCOMMAND  PID USER FD   TYPE DEVICE SIZE/OFF NODE NAME\npython3 4242 demo 3u   IPv4  61201      0t0  TCP 127.0.0.1:18080 (LISTEN)",
+          "answer": {
+            "kind": "self-assessed",
+            "rubric": [
+              "Identify PID 4242 as the visible holder of the listener.",
+              "Explain that 127.0.0.1 confines direct access to the local host and explains the successful local health check."
+            ]
+          },
+          "onCorrect": {
+            "type": "complete",
+            "success": true,
+            "feedback": "PID 4242 holds the observed loopback-only API listener. Local success is consistent with that bind."
+          },
+          "onIncorrect": {
+            "type": "complete",
+            "success": false,
+            "feedback": "Use the PID and NAME columns together. Compare the address against the address that the local check used."
+          }
+        }
+      ]
+    }
+  ],
+  "procedures": [
+    {
+      "id": "linux.inspect-local-api",
+      "title": "Verify a local API bind and owner",
+      "scenario": "A health check succeeds on loopback, but the API is unavailable on other addresses.",
+      "goal": "Explain the observed bind scope and attribute the listener to a visible process.",
+      "preconditions": [
+        "Inspect the Linux environment that owns the local API socket.",
+        "Use the intended port and TCP transport for the service."
+      ],
+      "steps": [
+        {
+          "command": "ss -ltn 'sport = :18080'",
+          "purpose": "Identify listening sockets on the service port.",
+          "interpretation": "Review every returned local bind address before deciding the service is restricted to loopback.",
+          "output": {
+            "type": "simulated",
+            "text": "State   Recv-Q Send-Q Local Address:Port  Peer Address:Port\nLISTEN  0      128      127.0.0.1:18080       0.0.0.0:*"
+          }
+        },
+        {
+          "command": "lsof -nP -a -iTCP:18080 -sTCP:LISTEN",
+          "purpose": "Identify visible processes holding TCP listeners for this port.",
+          "interpretation": "Compare the NAME column with the previous address and read the PID of the matching holder.",
+          "output": {
+            "type": "simulated",
+            "text": "COMMAND  PID USER FD   TYPE DEVICE SIZE/OFF NODE NAME\npython3 4242 demo 3u   IPv4  61201      0t0  TCP 127.0.0.1:18080 (LISTEN)"
+          }
+        }
+      ],
+      "expectedOutcomes": [
+        "The simulated API is bound to IPv4 loopback on port 18080.",
+        "The simulated listener is held by Python PID 4242."
+      ],
+      "safetyNotes": [
+        "Use read-only inspection in an authorized environment. Keep the test service on loopback."
+      ],
+      "recoveryNotes": [
+        "If no listener is shown, confirm the transport, port and inspection namespace. If process information is missing, confirm visibility with the service owner."
+      ],
+      "sourceIds": [
+        "linux.ss-manual",
+        "linux.lsof-manual"
+      ]
+    }
+  ],
+  "lessons": [
+    {
+      "id": "linux.socket-inspection",
+      "title": "Socket inspection",
+      "moduleId": "linux.networking",
+      "position": 0,
+      "difficulty": "foundation",
+      "estimatedMinutes": 20,
+      "objectives": [
+        "Identify TCP listeners and distinguish them from established connections and bound UDP sockets.",
+        "Select sockets by local port and state, then interpret the bind address and owning process.",
+        "Explain the observed availability of a loopback-only API."
+      ],
+      "competencyIds": [
+        "linux.identify-listeners",
+        "linux.identify-owners",
+        "linux.distinguish-binds",
+        "linux.filter-sockets",
+        "linux.diagnose-local-api"
+      ],
+      "conceptIds": [
+        "linux.socket",
+        "linux.tcp",
+        "linux.udp",
+        "linux.bind-address",
+        "linux.socket-state"
+      ],
+      "commandIds": [
+        "linux.ss",
+        "linux.lsof"
+      ],
+      "exerciseIds": [
+        "linux.recall-loopback",
+        "linux.recall-listen-flag",
+        "linux.practice-listeners",
+        "linux.recall-listeners",
+        "linux.fill-service-port",
+        "linux.correct-owner-filter",
+        "linux.interpret-owner",
+        "linux.recall-established-port",
+        "linux.interpret-bind-scope",
+        "linux.diagnose-loopback"
+      ],
+      "sections": [
+        {
+          "type": "text",
+          "text": "Start with the protocol, expected local port and service environment. A socket snapshot can show which endpoint is bound and whether TCP is accepting connections. It cannot measure application health or verify what traffic a firewall permits. Terminal results in this lesson are simulated excerpts. Broad listings may also contain other processes, sockets, or the client side of a loopback connection."
+        },
+        {
+          "type": "concept",
+          "conceptId": "linux.socket"
+        },
+        {
+          "type": "concept",
+          "conceptId": "linux.tcp"
+        },
+        {
+          "type": "concept",
+          "conceptId": "linux.udp"
+        },
+        {
+          "type": "concept",
+          "conceptId": "linux.bind-address"
+        },
+        {
+          "type": "concept",
+          "conceptId": "linux.socket-state"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.ss",
+          "exampleId": "default"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.ss",
+          "exampleId": "tcp"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.ss",
+          "exampleId": "tcp-listen"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.ss",
+          "exampleId": "numeric"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.ss",
+          "exampleId": "udp"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.practice-listeners"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.ss",
+          "exampleId": "port"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.ss",
+          "exampleId": "established"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.ss",
+          "exampleId": "owner"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.lsof",
+          "exampleId": "default"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.lsof",
+          "exampleId": "internet"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.lsof",
+          "exampleId": "tcp"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.lsof",
+          "exampleId": "udp"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.lsof",
+          "exampleId": "port"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.lsof",
+          "exampleId": "listen"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.lsof",
+          "exampleId": "owner-intersection"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.lsof",
+          "exampleId": "loopback-listen"
+        },
+        {
+          "type": "procedure",
+          "procedureId": "linux.inspect-local-api"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.recall-loopback"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.recall-listen-flag"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.recall-listeners"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.fill-service-port"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.correct-owner-filter"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.interpret-owner"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.recall-established-port"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.interpret-bind-scope"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.diagnose-loopback"
+        }
+      ]
+    }
+  ]
+}
+</script><script>
+// Apply the theme and preserve it across prototype navigation.
+const toggle=document.querySelector('#theme');
+function setTheme(theme){
+  document.documentElement.dataset.theme=theme;
+  toggle.textContent=theme==='light'?'Dark theme':'Light theme';
+  try{localStorage.setItem('netdrill-learning-theme',theme)}catch{}
+  for(const link of document.querySelectorAll('a[href^="../"]')){
+    const url=new URL(link.href);url.searchParams.set('theme',theme);link.href=url.href;
+  }
+}
+setTheme(document.documentElement.dataset.theme);
+toggle.onclick=()=>setTheme(document.documentElement.dataset.theme==='light'?'dark':'light');
+
+// Model the upload, preview and commit states without sending a request.
+const form=document.querySelector('#pack-form'), input=document.querySelector('#json');
+const status=document.querySelector('#status'), result=document.querySelector('#result'), details=document.querySelector('#details');
+const preview=document.querySelector('#preview'), confirm=document.querySelector('#confirm'), upload=document.querySelector('#file');
+const sample=document.querySelector('#sample'), invalid=document.querySelector('#invalid'), fail=document.querySelector('#fail');
+const pilot=JSON.parse(document.querySelector('#pilot-pack').textContent);
+let approved=null,saved=null,busy=false;
+function clearPreview(){approved=null;result.hidden=true;confirm.disabled=true;status.textContent='';}
+function load(value){input.value=value;clearPreview();}
+function setBusy(next){busy=next;form.setAttribute('aria-busy',String(next));for(const element of [input,upload,sample,invalid,preview,confirm,fail])element.disabled=next; if(!next)confirm.disabled=!approved;}
+function show(message, css=''){const paragraph=document.createElement('p');paragraph.textContent=message;paragraph.className=css;details.append(paragraph);}
+sample.onclick=()=>load(JSON.stringify(pilot,null,2));
+invalid.onclick=()=>load(JSON.stringify({format:'netdrill.pack/v2',topic:{}},null,2));
+input.oninput=clearPreview;
+upload.onchange=async()=>{if(busy||!upload.files[0])return;const file=upload.files[0];clearPreview();if(file.size>2*1024*1024){status.textContent='Select a JSON pack no larger than 2 MiB.';return;}setBusy(true);try{load(await file.text());}catch{status.textContent='The selected file could not be read.';}finally{setBusy(false);}};
+form.onsubmit=(event)=>{event.preventDefault();if(busy)return;clearPreview();setBusy(true);status.textContent='Preparing preview…';setTimeout(()=>{
+ result.hidden=false;details.replaceChildren();
+ try{
+  const value=JSON.parse(input.value);
+  const slug=value?.topic?.slug;
+  if(value?.format!=='netdrill.pack/v2'||!slug||!Array.isArray(value?.lessons)||!value.lessons.length)throw new Error('Required fields');
+  approved=input.value;
+  const count=1+['sources','modules','lessons','concepts','competencies','commands','procedures','exercises'].reduce((sum,key)=>sum+(Array.isArray(value[key])?value[key].length:0),0);
+  show(saved===approved?'Added 0 · Updated 0 · Unchanged '+count:'Added '+count+' · Updated 0 · Unchanged 0');
+  if(!value.sources?.length)show('Warning · Add source references before publishing the pack.');
+  status.textContent='Preview ready. Confirm to apply the pack.';
+ }catch{show('Error · Provide valid v2 JSON with a topic slug and at least one lesson.','error');status.textContent='Import unavailable. Correct the pack and preview it again.';}
+ setBusy(false);
+},300);};
+confirm.onclick=()=>{if(busy||!approved)return;setBusy(true);status.textContent='Saving pack…';setTimeout(()=>{
+ if(fail.checked){fail.checked=false;status.textContent='The pack could not be saved. Confirm again to retry.';}
+ else {saved=approved;approved=null;status.textContent='Pack saved. Existing learner progress was preserved.';}
+ setBusy(false);
+},300);};
+</script>
+</body>
+</html>
