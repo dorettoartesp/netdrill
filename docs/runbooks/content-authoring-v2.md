@@ -1,0 +1,25 @@
+# Authoring a learning pack
+
+Use the [Linux socket inspection pilot](../../content/v2/linux-networking.json) as the full reference and the [JSON Schema](../api/learning-pack.schema.json) as the input contract. The [copyable prompt](../../prompts/gerador-conteudo.md) summarizes the workflow. The prompt builder embeds the live schema and a small linked example.
+
+## Develop and verify
+
+1. Define measurable competencies and choose which prompts can demonstrate unaided success. Start with concepts and command defaults. Progress through simple options, combinations, interpretation and a simulated diagnostic.
+2. Assign stable topic-prefixed IDs to entities. Link lessons, concepts, practice and versioned primary sources. Keep entity positions and step IDs stable across editorial corrections. Use a new exercise ID for changes to assessed behavior after attempts exist.
+3. Verify flags, defaults, selection rules, argument syntax and output columns against the stated manual and platform. Run read-only examples in disposable Linux against fixtures you own. Keep verification output limited to those fixtures. Mark authored command output and diagnostic observations as simulated and record the actual tool versions and environment limitations.
+4. Give each option and argument an explanatory token binding. Explain how the expected rows inform the next diagnostic decision. For rich commands, aim for 8–15 distinct examples and at least three use cases and pitfalls where they add instructional value.
+5. Preview the pack using the signed [learning import API](../api/learning-contract.md). Correct structural and reference issues and review editorial warnings. Apply the validated pack and retain its source and verification record.
+
+## Seed the bundled pilot
+
+Run `npm run db:seed-learning` from the repository root. It uses `TURSO_DATABASE_URL` when set and otherwise opens `local.db`. For a separate local catalog, run the following command in a scratch workspace or use a new database filename.
+
+```sh
+TURSO_DATABASE_URL=file:learning-pilot.db npm run db:seed-learning
+```
+
+The command reads the JSON files in `content/v2/` in filename order and uses the same merge semantics as the import API. Each pack is imported in its own transaction. The summary counts submitted entities, including unchanged records. Repeating the seed preserves existing attempts, review state and lesson progress. The seed runs only when invoked.
+
+## Pilot verification
+
+The pilot references [iproute2 6.19.0 ss(8)](https://raw.githubusercontent.com/iproute2/iproute2/v6.19.0/man/man8/ss.8) and [lsof 4.99.4 lsof(8)](https://raw.githubusercontent.com/lsof-org/lsof/4.99.4/Lsof.8). All 16 command examples were checked on Linux with the corresponding installed versions using a short-lived Python process with a TCP listener, one established connection and a bound UDP socket. All endpoints were on IPv4 loopback. Verification substituted test-owned ports and the fixture PID and retained only fixture observations. The Docker daemon was unavailable and the user-mapped network namespace could not be created, so the check ran on the development host.

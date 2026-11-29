@@ -32,4 +32,6 @@ make check
 
 Run `npm run db:migrate` to initialize the command-centric schema in the configured database. A database with an unsupported legacy schema requires a compatible application version or a fresh database. Learning consumers initialize their independent schema with `initializeLearningStorage(db)`. Local integration tests can use isolated in-memory libSQL clients for atomic initialization and reset behavior.
 
+Run `npm run db:seed-learning` to import the bundled socket inspection pilot. See the [learning authoring runbook](runbooks/content-authoring-v2.md) for pack verification and seed behavior.
+
 Use the [learning reset runbook](runbooks/learning-reset.md) for an explicitly authorized learning rebuild.

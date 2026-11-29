@@ -106,10 +106,14 @@ Verification: 26 focused tests passed after RED. Independent review approved tra
 
 **Interfaces:** buildLearningAuthoringPrompt():string; seedLearningContent(db:Client,dir:string):Promise<{packs:number;entities:number}>.
 
-- [ ] Tests: pilot validates against structural and semantic rules; all competencies have at least one unaided assessment; all exercise types have a representative item; all example token bindings resolve; seed twice preserves progress and counts; embedded authoring prompt example validates.
-- [ ] Run `npx vitest run tests/learning-pilot.test.ts`; expect failures.
-- [ ] Write one coherent module: sockets/TCP/UDP/bind addresses/states; ss and lsof basics, flags, argument formats, default behavior and safety; progressively combine options then interpret results and diagnose loopback-only service. Aim 8–15 meaningful examples per rich command, at least three use cases/pitfalls where applicable. Include official iproute2 ss and lsof documentation references and version scope; verify sample commands in a disposable Linux environment, label generated output as simulated. Include short and multiline exercises, concept recall, flag recall, corrections, interpretations and scenario steps. Use stable IDs; provide authoring prompt with schema, example, technical verification checklist.
-- [ ] Run focused tests, `make check`; commit `feat(content): add verified socket inspection pilot`. This is the exemplar, not a bulk content-generation task.
+- [x] Tests: pilot validates against structural and semantic rules; all competencies have at least one unaided assessment; all exercise types have a representative item; all example token bindings resolve; seed twice preserves progress and counts; embedded authoring prompt example validates.
+- [x] Run `npx vitest run tests/learning-pilot.test.ts`; expect failures.
+- [x] Write one coherent module: sockets/TCP/UDP/bind addresses/states; ss and lsof basics, flags, argument formats, default behavior and safety; progressively combine options then interpret results and diagnose loopback-only service. Aim 8–15 meaningful examples per rich command, at least three use cases/pitfalls where applicable. Include official iproute2 ss and lsof documentation references and version scope; label generated output as simulated. Include short and multiline exercises, concept recall, flag recall, corrections, interpretations and scenario steps. Use stable IDs; provide authoring prompt with schema, example, technical verification checklist.
+- [x] Run focused tests, `make check`; commit `feat(content): add verified socket inspection pilot`. This is the exemplar, not a bulk content-generation task.
+
+- [ ] Repeat command verification in a separately provisioned disposable Linux environment during release acceptance.
+
+Verification: 9 focused tests passed after RED. Independent review checked all 16 main example forms with disposable loopback fixtures on the Linux host at the cited tool versions. The host did not allow creation of a network namespace. Two CLI seeds against a disposable database reported one pack and 28 entities each. `make check` passed with 284 tests. Type checking passed and `src/lib` coverage was 99.02% lines and 93.66% branches.
 
 ### Slice B — Learn and Reference
 

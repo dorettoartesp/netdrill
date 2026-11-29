@@ -10,6 +10,7 @@
     "test": "vitest run",
     "db:migrate": "tsx scripts/migrate.ts",
     "db:seed": "tsx scripts/seed.ts",
+    "db:seed-learning": "tsx scripts/seed-learning.ts",
     "content:schema": "tsx scripts/content-schema.ts",
     "db:reset-learning": "tsx scripts/reset-learning.ts"
   },
