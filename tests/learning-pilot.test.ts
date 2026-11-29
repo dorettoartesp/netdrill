@@ -149,6 +149,27 @@ it('adds the addresses and routes lesson covering the remaining exercise types',
   expect(scenario.steps.at(-1)?.onCorrect).toMatchObject({ type: 'complete', success: true });
 });
 
+it('accepts equivalent command forms a learner may type on a phone', () => {
+  const { exercises } = readPilot();
+  const accepted = (id: string) => {
+    const item = exercises.find((entry) => entry.id === id);
+    if (!item || !('answer' in item) || !('canonical' in item.answer)) throw new Error(`Missing typed exercise ${id}.`);
+    return [item.answer.canonical, ...item.answer.alternatives];
+  };
+  const expectations: Record<string, string[]> = {
+    'linux.correct-route-get': ['ip r get 192.0.2.10', 'ip route get to 192.0.2.10', 'ip -4 route get 192.0.2.10'],
+    'linux.recall-ip-default': ['ip r show default', 'ip r list default', 'ip -4 r list default'],
+    'linux.recall-pgrep-exact': ['pgrep --exact --list-full nginx', 'pgrep --list-full --exact nginx'],
+    'linux.recall-kill-term': ['kill --signal TERM 4310', 'kill -s 15 4310'],
+    'linux.recall-ps-columns': ['ps -o pid,ppid,stat,cmd --pid 4317', 'ps --pid 4317 -o pid,ppid,stat,cmd'],
+  };
+  for (const [id, forms] of Object.entries(expectations)) {
+    for (const form of forms) expect(accepted(id)).toContain(form);
+  }
+  const correction = exercises.find(({ id }) => id === 'linux.correct-route-get');
+  expect(correction?.explanation).not.toContain('lists routes that match the given prefix');
+});
+
 it('embeds a valid linked example and the generated input schema in the authoring prompt', () => {
   const prompt = buildLearningAuthoringPrompt();
   expect(prompt).toContain(JSON.stringify(learningPackJsonSchema(), null, 2));

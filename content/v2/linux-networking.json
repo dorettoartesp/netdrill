@@ -1127,7 +1127,7 @@
             "-A"
           ],
           "purpose": "Select every process.",
-          "defaultBehavior": "Only processes of the current terminal are selected.",
+          "defaultBehavior": "Only processes of the current terminal and the current effective user are selected.",
           "whenToUse": "When the process may belong to another terminal or to a service.",
           "examples": [
             "ps -e"
@@ -1202,7 +1202,7 @@
           ],
           "argumentId": "sort-key",
           "purpose": "Order the output by one or more keys; a leading minus sign sorts in descending order.",
-          "defaultBehavior": "Output is ordered by PID.",
+          "defaultBehavior": "No sort order is requested.",
           "whenToUse": "When looking for the processes using the most memory or CPU.",
           "examples": [
             "ps -eo pid,%mem,cmd --sort=-%mem"
@@ -1711,11 +1711,11 @@
         {
           "id": "signal",
           "forms": [
-            "-SIGNAL",
-            "-s"
+            "-s",
+            "--signal"
           ],
           "argumentId": "signal-name",
-          "purpose": "Select the signal to send by name or number.",
+          "purpose": "Select the signal to send by name or number; the signal can also be written directly after a dash, as in -TERM.",
           "defaultBehavior": "TERM is sent.",
           "whenToUse": "When a signal other than TERM is required, or to state TERM explicitly.",
           "examples": [
@@ -1862,7 +1862,8 @@
       "pitfalls": [
         "The default signal is TERM, not KILL; a process may handle TERM and take time to exit.",
         "Sending KILL first prevents a clean shutdown.",
-        "Signalling a worker instead of its parent may only cause the parent to start a replacement."
+        "Signalling a worker instead of its parent may only cause the parent to start a replacement.",
+        "In bash and other shells, kill is usually a builtin. Its behaviour matches for sending signals, but the builtin kill -l prints a numbered list; run /bin/kill to use the procps-ng version."
       ],
       "conceptIds": [
         "linux.signal"
@@ -2506,7 +2507,9 @@
       "answer": {
         "canonical": "ps -o pid,ppid,stat,cmd -p 4317",
         "alternatives": [
-          "ps -p 4317 -o pid,ppid,stat,cmd"
+          "ps -p 4317 -o pid,ppid,stat,cmd",
+          "ps -o pid,ppid,stat,cmd --pid 4317",
+          "ps --pid 4317 -o pid,ppid,stat,cmd"
         ],
         "normalization": "trim"
       }
@@ -2552,7 +2555,9 @@
         "alternatives": [
           "pgrep -x -a nginx",
           "pgrep -ax nginx",
-          "pgrep -xa nginx"
+          "pgrep -xa nginx",
+          "pgrep --exact --list-full nginx",
+          "pgrep --list-full --exact nginx"
         ],
         "normalization": "trim"
       }
@@ -2636,7 +2641,9 @@
           "kill -s TERM 4310",
           "kill -SIGTERM 4310",
           "kill -s SIGTERM 4310",
-          "kill -15 4310"
+          "kill -15 4310",
+          "kill --signal TERM 4310",
+          "kill -s 15 4310"
         ],
         "normalization": "trim"
       }
@@ -2755,10 +2762,14 @@
       "competencyIds": [
         "linux.read-routes"
       ],
-      "explanation": "show lists routes that match the given prefix; get resolves the route the kernel selects for one destination.",
+      "explanation": "show with an address prints only a route for that exact prefix, which here is empty; get resolves the route the kernel selects for one destination.",
       "answer": {
         "canonical": "ip route get 192.0.2.10",
-        "alternatives": [],
+        "alternatives": [
+          "ip r get 192.0.2.10",
+          "ip route get to 192.0.2.10",
+          "ip -4 route get 192.0.2.10"
+        ],
         "normalization": "trim"
       }
     },
@@ -2782,7 +2793,10 @@
           "ip -4 route list default",
           "ip -4 r show default",
           "ip route show default",
-          "ip route list default"
+          "ip route list default",
+          "ip r show default",
+          "ip r list default",
+          "ip -4 r list default"
         ],
         "normalization": "trim"
       }
