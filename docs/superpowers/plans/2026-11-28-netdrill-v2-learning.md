@@ -140,10 +140,12 @@ Verification: 9 focused tests passed after RED. Independent review approved. Chr
 
 **Interfaces:** assessExercise(exercise:Exercise,response:ExerciseResponse):AssessmentResult; toPublicExercise(exercise:Exercise,mode:StudyMode):PublicExercise; gradeRecall(evidence:RecallEvidence):0|1|2|3|4|5. StudyMode = "guided"|"practice"|"review"; result = correct/incorrect/self-assess/scenario-continuation with safe feedback; evidence tracks unaided errors, hints, reveal, explicit no recall and completion.
 
-- [ ] Tests: first unaided correct grade 5; one minor error then correct grade 4; two or more errors then correct grade 3; hint/reveal caps at 2; repeated failures grade 1; explicit no recall grade 0; guided outcomes never produce a review grade. Authored command alternatives accepted; unlisted flag reorder, case change or quoting changes rejected. Scenario transition uses authored observations only; open rubric never falsely auto-passes. Public recall projection JSON has no canonical/alternatives, revealing hints, expected output or answer-bearing learning body.
-- [ ] Run `npx vitest run tests/learning-assessment.test.ts tests/learning-grading.test.ts`; expect failures.
-- [ ] Implement deterministic type-specific assessment, no shell evaluation. For grade 4 define minor error as one unsuccessful attempt followed by unaided correction; do not expose expected line during recall. Allow post-submission explanations according to mode; self-assessment is explicit and distinguishable from automatic assessment.
-- [ ] Focused tests and `make check`; commit `feat(assessment): implement typed recall and safe grading`.
+- [x] Tests: first unaided correct grade 5; one minor error then correct grade 4; two or more errors then correct grade 3; hint/reveal caps at 2; repeated failures grade 1; explicit no recall grade 0; guided outcomes never produce a review grade. Authored command alternatives accepted; unlisted flag reorder, case change or quoting changes rejected. Scenario transition uses authored observations only; open rubric never falsely auto-passes. Public recall projection JSON has no canonical/alternatives, revealing hints, expected output or answer-bearing learning body.
+- [x] Run `npx vitest run tests/learning-assessment.test.ts tests/learning-grading.test.ts`; expect failures.
+- [x] Implement deterministic type-specific assessment, no shell evaluation. For grade 4 define minor error as one unsuccessful attempt followed by unaided correction; do not expose expected line during recall. Allow post-submission explanations according to mode; self-assessment is explicit and distinguishable from automatic assessment.
+- [x] Focused tests and `make check`; commit `feat(assessment): implement typed recall and safe grading`.
+
+Verification: 27 focused tests passed after RED, independent review approved, and `make check` passed 320 tests. Type checking passed.
 
 ### Task 8: Durable attempts and interactive practice
 

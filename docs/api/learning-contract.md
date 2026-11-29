@@ -56,3 +56,18 @@ lesson preserves its completion. This record does not change mastery.
 The Learn pages link to exercises using `/practice?exercise=<id>`. The practice
 route is delivered in Task 8. Learn pages load public lesson and reference content
 and use exercise IDs for links without reading the private exercise records.
+
+### Assessment and review
+
+Guided typing exercises are eligible only for guided mode because their prompts
+may include the typing target. Attempt entry points and review selection use the
+same eligibility rule. Practice and review receive question text, response
+controls, and any observation needed to answer the current question. The server
+retains the answer key, hints, explanations, rubrics, related learning material,
+and future scenario steps until the appropriate action or outcome.
+
+Completed scheduled reviews grade an unaided success as 5 on the first attempt,
+4 after one error, and 3 after multiple errors. Assistance limits the grade to 2,
+an unsuccessful completed attempt receives 1, and explicit no recall receives 0.
+Guided, voluntary, incomplete, and manual assessments produce no scheduled
+review grade.
