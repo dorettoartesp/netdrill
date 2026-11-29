@@ -21,6 +21,6 @@ At 1024px and above, the search and result list sit beside the selected referenc
 
 ## Approval log
 
-- Status: PENDING_APPROVAL
-- Approved by: —
-- Date: —
+- Status: APPROVED
+- Approved by: Repository owner
+- Date: 2026-11-29

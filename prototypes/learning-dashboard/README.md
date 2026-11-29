@@ -21,6 +21,6 @@ At 1024px and above, the recommendation and curriculum share a reading column wi
 
 ## Approval log
 
-- Status: PENDING_APPROVAL
-- Approved by: —
-- Date: —
+- Status: APPROVED
+- Approved by: Repository owner
+- Date: 2026-11-29

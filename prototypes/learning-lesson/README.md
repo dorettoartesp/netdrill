@@ -21,6 +21,6 @@ At 1024px and above, the persistent table of contents sits beside the lesson col
 
 ## Approval log
 
-- Status: PENDING_APPROVAL
-- Approved by: —
-- Date: —
+- Status: APPROVED
+- Approved by: Repository owner
+- Date: 2026-11-29

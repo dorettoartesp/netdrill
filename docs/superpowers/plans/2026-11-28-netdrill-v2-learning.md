@@ -124,11 +124,13 @@ Verification: 9 focused tests passed after RED. Independent review checked all 1
 **Interfaces:** CurriculumView({modules,lessons,recommendation}); LessonView({lesson,sections,exerciseLinks}); CommandAnatomy({command,exampleId?}); ReferenceView({query,results}); use public catalog entity types, not raw assessment answers.
 
 - [x] Create and version responsive desktop/tablet/mobile visual prototypes with light/dark states, navigation, command anatomy, flags and arguments, progressively ordered examples, reference search and accessible focus. Browser verification covered 390, 768, and 1440 px and both themes. Independent review approved the prototypes for presentation.
-- [ ] Obtain explicit owner approval before writing production screen code. Record approval in each prototype README.
-- [ ] Tests: advanced lesson accessible despite unmet prerequisites; flags render long/short forms, effects, defaults, argument units and examples; sample output labeled simulated; missing/empty optional collections do not produce broken views; lesson lists in authored order; no answer material on direct practice link; reference search result opens relevant entity; no untranslated or emoji microcopy.
-- [ ] Run `npx vitest run tests/learning-views.test.tsx`; expect failures.
-- [ ] Implement routes and components using existing UI primitives and SSR catalog queries. Context, explanation, worked examples and practice links in Learn; searchable full reference independent of curriculum. Include keyboard navigation and mobile breakpoints. Add persistent lesson progress via POST lesson-progress with validated lesson ID and status (opened/completed), not mastery credit; test reload and unknown ID.
-- [ ] Focused tests, browser checks at 390/768/1440 px and `make check`; commit `feat(learn): add curriculum lessons and technical reference`.
+- [x] Obtain explicit owner approval before writing production screen code. Record approval in each prototype README.
+- [x] Tests: advanced lesson accessible despite unmet prerequisites; flags render long/short forms, effects, defaults, argument units and examples; sample output labeled simulated; missing/empty optional collections do not produce broken views; lesson lists in authored order; no answer material on direct practice link; reference search result opens relevant entity; no untranslated or emoji microcopy.
+- [x] Run `npx vitest run tests/learning-views.test.tsx`; expect failures.
+- [x] Implement routes and components using existing UI primitives and SSR catalog queries. Context, explanation, worked examples and practice links in Learn; searchable full reference independent of curriculum. Include keyboard navigation and mobile breakpoints. Add persistent lesson progress via POST lesson-progress with validated lesson ID and status (opened/completed), not mastery credit; test reload and unknown ID.
+- [x] Focused tests, browser checks at 390/768/1440 px and `make check`; commit `feat(learn): add curriculum lessons and technical reference`.
+
+Verification: 9 focused tests passed after RED. Independent review approved. Chromium at 390, 768 and 1440 px verified both themes and completion after reload. Type checking passed. `make check` passed 293 tests.
 
 ### Slice C — Practice and Review
 

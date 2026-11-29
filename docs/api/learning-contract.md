@@ -44,3 +44,15 @@ Errors share the shape `{ "ok": false, "issues": [{ "path": "", "code": "...", "
 | 404 | No content exists for the requested topic. |
 | 413 | The request body exceeds 2 MiB. |
 | 500 | Authoring storage is unavailable, the storage does not support commits, or the transaction failed. |
+
+### Lesson progress
+
+`POST /api/learning/lesson-progress` requires a valid signed session. Submit
+`{"lessonId":"linux.socket-inspection","status":"opened"}` or use `"completed"` to
+record completion. The route returns 400 for invalid input, 401 for missing or
+invalid authentication, and 404 for an unknown lesson. Reopening a completed
+lesson preserves its completion. This record does not change mastery.
+
+The Learn pages link to exercises using `/practice?exercise=<id>`. The practice
+route is delivered in Task 8. Learn pages load public lesson and reference content
+and use exercise IDs for links without reading the private exercise records.

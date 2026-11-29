@@ -15,8 +15,9 @@ export function middleware(req: NextRequest) {
     pathname.startsWith('/login') ||
     pathname.startsWith('/api/auth') ||
     pathname === '/api/learning/import' ||
+    pathname === '/api/learning/lesson-progress' ||
     pathname.startsWith('/_next') ||
-    pathname.includes('.')
+    (pathname.includes('.') && !pathname.startsWith('/learn/') && !pathname.startsWith('/reference/'))
   ) {
     return NextResponse.next();
   }
