@@ -22,7 +22,7 @@ function readPilot() {
 it('validates the pilot structurally, semantically and editorially', () => {
   const pilot = readPilot();
   expect(pilot.modules).toHaveLength(3);
-  expect(pilot.lessons).toHaveLength(8);
+  expect(pilot.lessons).toHaveLength(9);
   expect(validateReferences(pilot, new Map())).toEqual([]);
   expect(auditLearningPack(pilot)).toEqual([]);
 });
@@ -299,6 +299,32 @@ it('adds the path and ports lesson', () => {
     'linux.recall-curl-head': ['curl -I https://example.com', 'curl --head https://example.com'],
     'linux.recall-curl-verbose': ['curl -v https://example.com', 'curl --verbose https://example.com'],
   });
+});
+
+it('adds the scenario lesson with one tool per symptom', () => {
+  const { exercises } = expectTypedLesson('linux.choose-tool', {
+    moduleId: 'linux.networking', position: 4, difficulty: 'intermediate',
+    prerequisiteIds: ['linux.socket-inspection', 'linux.addresses-routes', 'linux.dns-resolution', 'linux.path-ports'],
+    competencyIds: ['linux.choose-dns-tool', 'linux.choose-path-tool', 'linux.diagnose-layered'],
+    commandIds: [],
+  });
+  const tools = new Set<string>();
+  for (const item of exercises) {
+    if (!typedTypes.has(item.type) || !('answer' in item) || !('canonical' in item.answer)) continue;
+    const name = item.answer.canonical.split(' ')[0];
+    tools.add(name);
+    expect(item.prompt, item.id).not.toMatch(new RegExp(`\\b${name}\\b`));
+    for (const form of item.answer.alternatives) expect(form.startsWith(`${name} `), form).toBe(true);
+  }
+  for (const tool of ['dig', 'resolvectl', 'ping', 'nc', 'curl', 'ss']) expect(tools.has(tool), tool).toBe(true);
+  expect(tools.has('tracepath') || tools.has('traceroute')).toBe(true);
+  const scenarios = exercises.filter(({ type }) => type === 'troubleshooting');
+  expect(scenarios).toHaveLength(1);
+  const [scenario] = scenarios;
+  if (scenario.type !== 'troubleshooting') throw new Error('Missing layered scenario.');
+  expect(scenario.steps.map(({ observation }) => observation.match(/^Simulated output from (\S+)/)?.[1]))
+    .toEqual(['ip', 'ping', 'dig', 'nc', 'curl']);
+  expect(scenario.steps.at(-1)?.onCorrect).toMatchObject({ type: 'complete', success: true });
 });
 
 it('embeds a valid linked example and the generated input schema in the authoring prompt', () => {

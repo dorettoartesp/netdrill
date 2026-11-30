@@ -15,7 +15,8 @@
         "linux.socket-inspection",
         "linux.addresses-routes",
         "linux.dns-resolution",
-        "linux.path-ports"
+        "linux.path-ports",
+        "linux.choose-tool"
       ]
     },
     {
@@ -195,6 +196,24 @@
       "id": "linux.test-http",
       "title": "Test an HTTP service",
       "outcome": "Read the HTTP status, headers and TLS negotiation of a web endpoint.",
+      "prerequisiteIds": []
+    },
+    {
+      "id": "linux.choose-dns-tool",
+      "title": "Choose a DNS diagnostic tool",
+      "outcome": "Select the tool that answers a given name-resolution question.",
+      "prerequisiteIds": []
+    },
+    {
+      "id": "linux.choose-path-tool",
+      "title": "Choose a connectivity diagnostic tool",
+      "outcome": "Select the tool that tests the route, reachability, port, listener or application layer named by a symptom.",
+      "prerequisiteIds": []
+    },
+    {
+      "id": "linux.diagnose-layered",
+      "title": "Diagnose layer by layer",
+      "outcome": "Isolate a failure by testing route, reachability, name, port and application in order.",
       "prerequisiteIds": []
     }
   ],
@@ -475,6 +494,23 @@
         "A curl connection error is a network or port problem; an HTTP status such as 500 is an application problem."
       ],
       "sourceIds": [
+        "linux.curl-manual"
+      ]
+    },
+    {
+      "id": "linux.diagnostic-layers",
+      "title": "Diagnostic layers",
+      "explanation": "Test a connection failure in layers and stop at the first layer that fails: route (ip route), reachability (ping), name (dig or resolvectl), port (nc), listener on the server (ss) and application (curl). Each tool answers exactly one of these questions.",
+      "example": "If nc -zv reports succeeded but curl -I returns 502, the network and port work and the fault is in the application or its upstream.",
+      "misconceptions": [
+        "Starting at the application hides the layer that actually fails.",
+        "A tool that succeeds at one layer says nothing about the layers above it."
+      ],
+      "sourceIds": [
+        "linux.ip-route-manual",
+        "linux.ping-manual",
+        "linux.dig-manual",
+        "linux.nc-manual",
         "linux.curl-manual"
       ]
     }
@@ -7830,6 +7866,382 @@
         ],
         "normalization": "trim"
       }
+    },
+    {
+      "difficulty": "intermediate",
+      "learningIds": [
+        "linux.choose-tool"
+      ],
+      "executionMode": "simulated",
+      "hints": [],
+      "id": "linux.choose-dig-server",
+      "type": "command-recall",
+      "prompt": "Users behind one office resolver reach an outdated server. Ask the DNS server 192.0.2.53 directly for the A record of api.example.com and show the complete response, including the status line and the answering server.",
+      "competencyIds": [
+        "linux.choose-dns-tool"
+      ],
+      "explanation": "dig queries a chosen server and prints the status, flags and SERVER line; nslookup omits the status and flags.",
+      "answer": {
+        "canonical": "dig @192.0.2.53 api.example.com",
+        "alternatives": [
+          "dig api.example.com @192.0.2.53",
+          "dig @192.0.2.53 api.example.com A",
+          "dig @192.0.2.53 A api.example.com",
+          "dig api.example.com A @192.0.2.53"
+        ],
+        "normalization": "trim"
+      }
+    },
+    {
+      "difficulty": "intermediate",
+      "learningIds": [
+        "linux.choose-tool"
+      ],
+      "executionMode": "simulated",
+      "hints": [],
+      "id": "linux.choose-resolvectl-link",
+      "type": "command-recall",
+      "prompt": "On a host that runs systemd-resolved, determine which DNS servers the interface eth0 currently sends queries to.",
+      "competencyIds": [
+        "linux.choose-dns-tool"
+      ],
+      "explanation": "resolvectl reports the per-link servers of systemd-resolved; dig and nslookup only send queries.",
+      "answer": {
+        "canonical": "resolvectl status eth0",
+        "alternatives": [
+          "resolvectl dns eth0"
+        ],
+        "normalization": "trim"
+      }
+    },
+    {
+      "difficulty": "foundation",
+      "learningIds": [
+        "linux.choose-tool"
+      ],
+      "executionMode": "simulated",
+      "hints": [],
+      "id": "linux.choose-ping",
+      "type": "command-recall",
+      "prompt": "Before testing any service, check whether 192.0.2.10 answers ICMP echo requests at all. Send exactly 3 requests so that a loss summary is printed.",
+      "competencyIds": [
+        "linux.choose-path-tool"
+      ],
+      "explanation": "ping tests network-layer reachability with ICMP and prints loss and latency; it tests no port.",
+      "answer": {
+        "canonical": "ping -c 3 192.0.2.10",
+        "alternatives": [
+          "ping -c3 192.0.2.10",
+          "ping 192.0.2.10 -c 3",
+          "ping -n -c 3 192.0.2.10"
+        ],
+        "normalization": "trim"
+      }
+    },
+    {
+      "difficulty": "intermediate",
+      "learningIds": [
+        "linux.choose-tool"
+      ],
+      "executionMode": "simulated",
+      "hints": [],
+      "id": "linux.choose-tracepath",
+      "type": "command-recall",
+      "prompt": "As an unprivileged user, find the hop where traffic to 192.0.2.10 stops and report the path MTU. Print numeric addresses.",
+      "competencyIds": [
+        "linux.choose-path-tool"
+      ],
+      "explanation": "tracepath needs no root and reports the path MTU; traceroute offers TCP and ICMP probes but those modes require root.",
+      "answer": {
+        "canonical": "tracepath -n 192.0.2.10",
+        "alternatives": [],
+        "normalization": "trim"
+      }
+    },
+    {
+      "difficulty": "intermediate",
+      "learningIds": [
+        "linux.choose-tool"
+      ],
+      "executionMode": "simulated",
+      "hints": [],
+      "id": "linux.choose-nc",
+      "type": "command-recall",
+      "prompt": "192.0.2.10 answers echo requests, but clients cannot reach its HTTPS service. Test only whether TCP port 443 accepts a connection, without sending any application data, and print the result.",
+      "competencyIds": [
+        "linux.choose-path-tool"
+      ],
+      "explanation": "nc -zv tests the TCP handshake alone, which separates a closed or filtered port from an application error.",
+      "answer": {
+        "canonical": "nc -zv 192.0.2.10 443",
+        "alternatives": [
+          "nc -vz 192.0.2.10 443",
+          "nc -z -v 192.0.2.10 443",
+          "nc -v -z 192.0.2.10 443",
+          "nc -zv -w 3 192.0.2.10 443",
+          "nc -zvw 3 192.0.2.10 443"
+        ],
+        "normalization": "trim"
+      }
+    },
+    {
+      "difficulty": "intermediate",
+      "learningIds": [
+        "linux.choose-tool"
+      ],
+      "executionMode": "simulated",
+      "hints": [],
+      "id": "linux.choose-ss",
+      "type": "command-recall",
+      "prompt": "On the server itself, confirm that a process listens on TCP port 8080. List the listening TCP sockets with numeric ports and the owning processes.",
+      "competencyIds": [
+        "linux.choose-path-tool"
+      ],
+      "explanation": "ss -ltnp lists listening TCP sockets numerically with their processes, which shows whether and where the service is bound.",
+      "answer": {
+        "canonical": "ss -ltnp",
+        "alternatives": [
+          "ss -lnpt",
+          "ss -lntp",
+          "ss -lpnt",
+          "ss -lptn",
+          "ss -ltpn",
+          "ss -nlpt",
+          "ss -nltp",
+          "ss -nplt",
+          "ss -nptl",
+          "ss -ntlp",
+          "ss -ntpl",
+          "ss -plnt",
+          "ss -pltn",
+          "ss -pnlt",
+          "ss -pntl",
+          "ss -ptln",
+          "ss -ptnl",
+          "ss -tlnp",
+          "ss -tlpn",
+          "ss -tnlp",
+          "ss -tnpl",
+          "ss -tpln",
+          "ss -tpnl",
+          "ss -l -t -n -p",
+          "ss -t -l -n -p",
+          "ss --listening --tcp --numeric --processes"
+        ],
+        "normalization": "trim"
+      }
+    },
+    {
+      "difficulty": "intermediate",
+      "learningIds": [
+        "linux.choose-tool"
+      ],
+      "executionMode": "simulated",
+      "hints": [],
+      "id": "linux.choose-curl",
+      "type": "command-recall",
+      "prompt": "Port 443 on example.com accepts connections, yet browsers display an error page. Fetch only the HTTP response headers of https://example.com to read the status code.",
+      "competencyIds": [
+        "linux.choose-path-tool"
+      ],
+      "explanation": "curl tests the application layer; the HTTP status shows whether the application itself fails.",
+      "answer": {
+        "canonical": "curl -I https://example.com",
+        "alternatives": [
+          "curl --head https://example.com",
+          "curl -sI https://example.com",
+          "curl -Is https://example.com",
+          "curl -s -I https://example.com",
+          "curl -I -s https://example.com"
+        ],
+        "normalization": "trim"
+      }
+    },
+    {
+      "difficulty": "advanced",
+      "learningIds": [
+        "linux.choose-tool"
+      ],
+      "executionMode": "simulated",
+      "hints": [],
+      "id": "linux.diagnose-layers",
+      "type": "troubleshooting",
+      "prompt": "A host cannot open https://app.example.com, which is expected at 192.0.2.10. Test each layer in order and locate the fault from the simulated observations.",
+      "competencyIds": [
+        "linux.diagnose-layered"
+      ],
+      "explanation": "Route, reachability, name and port all succeed, and the server answers HTTP 502. The fault is in the application or its upstream, not in the network.",
+      "steps": [
+        {
+          "id": "route",
+          "prompt": "Does the host have a route for the external address 192.0.2.10?",
+          "observation": "Simulated output from ip route show\ndefault via 192.168.1.1 dev eth0 proto dhcp\n192.168.1.0/24 dev eth0 proto kernel scope link src 192.168.1.20",
+          "answer": {
+            "kind": "choice",
+            "options": [
+              {
+                "id": "yes",
+                "text": "Yes, through the default route via 192.168.1.1"
+              },
+              {
+                "id": "no",
+                "text": "No route matches 192.0.2.10"
+              },
+              {
+                "id": "local",
+                "text": "Only the local network route matches"
+              }
+            ],
+            "correctOptionId": "yes"
+          },
+          "onCorrect": {
+            "type": "continue",
+            "nextStepId": "reach",
+            "feedback": "The default route covers external destinations. Test reachability next."
+          },
+          "onIncorrect": {
+            "type": "complete",
+            "success": false,
+            "feedback": "A default route matches every destination not covered by a more specific route; here it forwards to 192.168.1.1."
+          }
+        },
+        {
+          "id": "reach",
+          "prompt": "Does 192.0.2.10 answer at the network layer?",
+          "observation": "Simulated output from ping -c 3 192.0.2.10\n3 packets transmitted, 3 received, 0% packet loss, time 2003ms\nrtt min/avg/max/mdev = 11.2/11.6/12.0/0.3 ms",
+          "answer": {
+            "kind": "choice",
+            "options": [
+              {
+                "id": "yes",
+                "text": "Yes, with no loss"
+              },
+              {
+                "id": "no",
+                "text": "No, the host is down"
+              },
+              {
+                "id": "partial",
+                "text": "Only partially, with heavy loss"
+              }
+            ],
+            "correctOptionId": "yes"
+          },
+          "onCorrect": {
+            "type": "continue",
+            "nextStepId": "name",
+            "feedback": "The host answers. Check that the name resolves to it."
+          },
+          "onIncorrect": {
+            "type": "complete",
+            "success": false,
+            "feedback": "3 received and 0% loss mean every request was answered."
+          }
+        },
+        {
+          "id": "name",
+          "prompt": "Does app.example.com resolve to the expected address?",
+          "observation": "Simulated output from dig +short app.example.com\n192.0.2.10",
+          "answer": {
+            "kind": "choice",
+            "options": [
+              {
+                "id": "yes",
+                "text": "Yes, to 192.0.2.10"
+              },
+              {
+                "id": "no",
+                "text": "No, the name does not exist"
+              },
+              {
+                "id": "other",
+                "text": "It resolves to a different address"
+              }
+            ],
+            "correctOptionId": "yes"
+          },
+          "onCorrect": {
+            "type": "continue",
+            "nextStepId": "port",
+            "feedback": "The name resolves correctly. Test the HTTPS port."
+          },
+          "onIncorrect": {
+            "type": "complete",
+            "success": false,
+            "feedback": "The single answer line is 192.0.2.10, the expected address."
+          }
+        },
+        {
+          "id": "port",
+          "prompt": "Does TCP port 443 accept connections?",
+          "observation": "Simulated output from nc -zv 192.0.2.10 443\nConnection to 192.0.2.10 443 port [tcp/https] succeeded!",
+          "answer": {
+            "kind": "choice",
+            "options": [
+              {
+                "id": "yes",
+                "text": "Yes, the connection succeeds"
+              },
+              {
+                "id": "refused",
+                "text": "No, nothing listens"
+              },
+              {
+                "id": "filtered",
+                "text": "No, a firewall drops it"
+              }
+            ],
+            "correctOptionId": "yes"
+          },
+          "onCorrect": {
+            "type": "continue",
+            "nextStepId": "app",
+            "feedback": "The port accepts connections. Test the application."
+          },
+          "onIncorrect": {
+            "type": "complete",
+            "success": false,
+            "feedback": "succeeded means the TCP handshake on port 443 completed."
+          }
+        },
+        {
+          "id": "app",
+          "prompt": "Where is the fault?",
+          "observation": "Simulated output from curl -I https://app.example.com\nHTTP/2 502\nserver: nginx\ncontent-type: text/html",
+          "answer": {
+            "kind": "choice",
+            "options": [
+              {
+                "id": "network",
+                "text": "In the route or the network path"
+              },
+              {
+                "id": "dns",
+                "text": "In name resolution"
+              },
+              {
+                "id": "port",
+                "text": "In a firewall or the listener"
+              },
+              {
+                "id": "app",
+                "text": "In the application or its upstream"
+              }
+            ],
+            "correctOptionId": "app"
+          },
+          "onCorrect": {
+            "type": "complete",
+            "success": true,
+            "feedback": "Every lower layer works and the server returns 502 Bad Gateway: the proxy cannot obtain a valid response from its upstream application."
+          },
+          "onIncorrect": {
+            "type": "complete",
+            "success": false,
+            "feedback": "The route, ping, DNS and port checks all succeeded; a 502 status comes from the web server, so the application layer fails."
+          }
+        }
+      ]
     }
   ],
   "procedures": [
@@ -9038,6 +9450,94 @@
           "type": "worked-example",
           "commandId": "linux.curl",
           "exampleId": "code"
+        }
+      ]
+    },
+    {
+      "id": "linux.choose-tool",
+      "title": "Choosing the diagnostic tool",
+      "moduleId": "linux.networking",
+      "position": 4,
+      "difficulty": "intermediate",
+      "estimatedMinutes": 20,
+      "objectives": [
+        "Select the tool that tests the layer named by a symptom.",
+        "Isolate a connection failure layer by layer."
+      ],
+      "prerequisiteIds": [
+        "linux.socket-inspection",
+        "linux.addresses-routes",
+        "linux.dns-resolution",
+        "linux.path-ports"
+      ],
+      "competencyIds": [
+        "linux.choose-dns-tool",
+        "linux.choose-path-tool",
+        "linux.diagnose-layered"
+      ],
+      "conceptIds": [
+        "linux.diagnostic-layers"
+      ],
+      "commandIds": [
+        "linux.ip",
+        "linux.ping",
+        "linux.dig",
+        "linux.resolvectl",
+        "linux.tracepath",
+        "linux.nc",
+        "linux.ss",
+        "linux.curl"
+      ],
+      "exerciseIds": [
+        "linux.choose-dig-server",
+        "linux.choose-resolvectl-link",
+        "linux.choose-ping",
+        "linux.choose-tracepath",
+        "linux.choose-nc",
+        "linux.choose-ss",
+        "linux.choose-curl",
+        "linux.diagnose-layers"
+      ],
+      "sections": [
+        {
+          "type": "text",
+          "text": "Each scenario describes a symptom. Type the command of the single tool that tests it. Terminal results in this lesson are simulated excerpts."
+        },
+        {
+          "type": "concept",
+          "conceptId": "linux.diagnostic-layers"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.choose-ping"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.choose-tracepath"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.choose-dig-server"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.choose-resolvectl-link"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.choose-nc"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.choose-ss"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.choose-curl"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.diagnose-layers"
         }
       ]
     }
