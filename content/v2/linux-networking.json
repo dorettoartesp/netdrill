@@ -24,6 +24,15 @@
       "lessonIds": [
         "linux.process-inspection"
       ]
+    },
+    {
+      "id": "linux.system",
+      "title": "System",
+      "position": 2,
+      "description": "Inspect services, logs, files, disk space and memory on a Linux host.",
+      "lessonIds": [
+        "linux.services-logs"
+      ]
     }
   ],
   "competencies": [
@@ -86,6 +95,24 @@
       "id": "linux.diagnose-no-route",
       "title": "Diagnose a missing default route",
       "outcome": "Explain why a host reaches its local network but not external addresses when no default route exists.",
+      "prerequisiteIds": []
+    },
+    {
+      "id": "linux.inspect-service",
+      "title": "Inspect a service",
+      "outcome": "Determine whether a systemd service is running, enabled and healthy.",
+      "prerequisiteIds": []
+    },
+    {
+      "id": "linux.control-service",
+      "title": "Control a service",
+      "outcome": "Start, stop, restart or reload a systemd service and choose between restart and reload.",
+      "prerequisiteIds": []
+    },
+    {
+      "id": "linux.read-service-logs",
+      "title": "Read service logs",
+      "outcome": "Filter the journal by unit, time and priority and follow new entries.",
       "prerequisiteIds": []
     }
   ],
@@ -202,6 +229,20 @@
       "sourceIds": [
         "linux.ip-route-manual"
       ]
+    },
+    {
+      "id": "linux.systemd-unit",
+      "title": "systemd unit",
+      "explanation": "systemd manages services as units such as nginx.service. systemctl changes and reports unit state; journald stores the output of every unit, which journalctl reads. The .service suffix may be omitted.",
+      "example": "systemctl status nginx shows the state of nginx.service and its most recent journal lines.",
+      "misconceptions": [
+        "active means running now; enabled means started at boot. A unit can be one without the other.",
+        "restart stops and starts the process; reload asks the running process to reread its configuration and works only when the unit defines it."
+      ],
+      "sourceIds": [
+        "linux.systemctl-manual",
+        "linux.journalctl-manual"
+      ]
     }
   ],
   "sources": [
@@ -260,6 +301,22 @@
       "version": "iproute2 6.15.0",
       "platform": "Linux",
       "verifiedOn": "2026-11-29"
+    },
+    {
+      "id": "linux.systemctl-manual",
+      "title": "systemd systemctl(1)",
+      "url": "https://www.freedesktop.org/software/systemd/man/257/systemctl.html",
+      "version": "systemd 257.13",
+      "platform": "Linux",
+      "verifiedOn": "2026-11-30"
+    },
+    {
+      "id": "linux.journalctl-manual",
+      "title": "systemd journalctl(1)",
+      "url": "https://www.freedesktop.org/software/systemd/man/257/journalctl.html",
+      "version": "systemd 257.13",
+      "platform": "Linux",
+      "verifiedOn": "2026-11-30"
     }
   ],
   "commands": [
@@ -2209,6 +2266,604 @@
         }
       ],
       "exampleCountRationale": "Starter lesson for the mobile pilot; the examples cover address and route inspection, and will be extended in a later revision."
+    },
+    {
+      "id": "linux.systemctl",
+      "name": "systemctl",
+      "summary": "Inspect and control systemd units.",
+      "synopsis": "systemctl [options] COMMAND [UNIT...]",
+      "defaultBehavior": "Without a command, systemctl lists the loaded units, equivalent to systemctl list-units.",
+      "description": "Use systemctl to see whether a service is running and enabled, to start, stop, restart or reload it, and to list units that failed. Read status before changing state.",
+      "platform": "Linux",
+      "version": "systemd 257.13",
+      "flags": [
+        {
+          "id": "no-pager",
+          "forms": [
+            "--no-pager"
+          ],
+          "purpose": "Print the output directly instead of through a pager.",
+          "defaultBehavior": "Output longer than the terminal opens in a pager.",
+          "whenToUse": "In scripts or when copying the output.",
+          "examples": [
+            "systemctl status nginx --no-pager"
+          ],
+          "interactions": [],
+          "constraints": []
+        },
+        {
+          "id": "failed",
+          "forms": [
+            "--failed"
+          ],
+          "purpose": "Show only units in the failed state.",
+          "defaultBehavior": "Every loaded unit is listed.",
+          "whenToUse": "After boot or a deployment, to find what did not start.",
+          "examples": [
+            "systemctl list-units --failed"
+          ],
+          "interactions": [],
+          "constraints": []
+        }
+      ],
+      "arguments": [
+        {
+          "id": "command",
+          "syntax": "COMMAND",
+          "format": "The operation to perform on the unit.",
+          "acceptedValues": [
+            "status",
+            "is-active",
+            "is-enabled",
+            "start",
+            "stop",
+            "restart",
+            "reload",
+            "enable",
+            "disable",
+            "list-units"
+          ],
+          "required": true,
+          "examples": [
+            "status",
+            "restart"
+          ]
+        },
+        {
+          "id": "unit",
+          "syntax": "UNIT",
+          "format": "A unit name; the .service suffix may be omitted.",
+          "acceptedValues": [],
+          "required": false,
+          "examples": [
+            "nginx",
+            "nginx.service"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "id": "status",
+          "title": "Show the state of a service",
+          "scenario": "A web service is reported unavailable.",
+          "command": "systemctl status nginx",
+          "tokens": [
+            {
+              "type": "argument",
+              "id": "command",
+              "token": "status",
+              "explanation": "Reports state, main PID and recent log lines."
+            },
+            {
+              "type": "argument",
+              "id": "unit",
+              "token": "nginx",
+              "explanation": "The unit nginx.service."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "● nginx.service - A high performance web server and a reverse proxy server\n     Loaded: loaded (/usr/lib/systemd/system/nginx.service; enabled; preset: enabled)\n     Active: active (running) since Mon 2026-11-30 08:54:13 UTC; 2h 5min ago\n   Main PID: 4310 (nginx)\n      Tasks: 3 (limit: 4915)\n     Memory: 6.1M (peak: 8.0M)"
+          },
+          "interpretation": "Loaded shows the unit is enabled at boot; Active shows it has been running for two hours with main PID 4310.",
+          "difficulty": "foundation",
+          "risks": []
+        },
+        {
+          "id": "is-active",
+          "title": "Test whether a service runs",
+          "scenario": "A script must check a service before continuing.",
+          "command": "systemctl is-active nginx",
+          "tokens": [
+            {
+              "type": "argument",
+              "id": "command",
+              "token": "is-active",
+              "explanation": "Prints the active state and sets the exit status."
+            },
+            {
+              "type": "argument",
+              "id": "unit",
+              "token": "nginx",
+              "explanation": "The unit to test."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "active"
+          },
+          "interpretation": "active with exit status 0 means the unit is running; inactive or failed returns a nonzero status.",
+          "difficulty": "foundation",
+          "risks": []
+        },
+        {
+          "id": "restart",
+          "title": "Restart a service",
+          "scenario": "A configuration change requires a full restart.",
+          "command": "systemctl restart nginx",
+          "tokens": [
+            {
+              "type": "argument",
+              "id": "command",
+              "token": "restart",
+              "explanation": "Stops and starts the unit."
+            },
+            {
+              "type": "argument",
+              "id": "unit",
+              "token": "nginx",
+              "explanation": "The unit to restart."
+            }
+          ],
+          "output": {
+            "type": "no-output"
+          },
+          "interpretation": "No output means systemd accepted the restart; confirm with systemctl status nginx.",
+          "difficulty": "intermediate",
+          "risks": [
+            "A restart interrupts open connections."
+          ]
+        },
+        {
+          "id": "reload",
+          "title": "Reload configuration",
+          "scenario": "nginx must apply a new configuration without dropping connections.",
+          "command": "systemctl reload nginx",
+          "tokens": [
+            {
+              "type": "argument",
+              "id": "command",
+              "token": "reload",
+              "explanation": "Asks the running service to reread its configuration."
+            },
+            {
+              "type": "argument",
+              "id": "unit",
+              "token": "nginx",
+              "explanation": "The unit to reload."
+            }
+          ],
+          "output": {
+            "type": "no-output"
+          },
+          "interpretation": "No output means the reload was delivered; the main PID stays the same.",
+          "difficulty": "intermediate",
+          "risks": [
+            "Units without a reload action reject this command."
+          ]
+        },
+        {
+          "id": "failed",
+          "title": "List failed units",
+          "scenario": "Some services did not start after a reboot.",
+          "command": "systemctl list-units --failed",
+          "tokens": [
+            {
+              "type": "argument",
+              "id": "command",
+              "token": "list-units",
+              "explanation": "Lists loaded units."
+            },
+            {
+              "type": "flag",
+              "id": "failed",
+              "token": "--failed",
+              "explanation": "Keeps only failed units."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "  UNIT              LOAD   ACTIVE SUB    DESCRIPTION\n● postgresql.service loaded failed failed PostgreSQL RDBMS"
+          },
+          "interpretation": "postgresql.service failed; read its journal next with journalctl -u postgresql.",
+          "difficulty": "advanced",
+          "risks": []
+        }
+      ],
+      "pitfalls": [
+        "Changing state requires root privileges; prefix sudo when not root.",
+        "status truncates long log lines and shows only the last few; use journalctl -u for the full history.",
+        "enable does not start a unit now; use enable --now to do both."
+      ],
+      "conceptIds": [
+        "linux.systemd-unit"
+      ],
+      "sourceIds": [
+        "linux.systemctl-manual"
+      ],
+      "useCases": [
+        {
+          "situation": "A service is reported down.",
+          "decision": "Run systemctl status <unit> to read its state and recent errors."
+        },
+        {
+          "situation": "A configuration file changed.",
+          "decision": "Use systemctl reload when the unit supports it; otherwise restart."
+        },
+        {
+          "situation": "Services are missing after a reboot.",
+          "decision": "Run systemctl list-units --failed."
+        }
+      ],
+      "exampleCountRationale": "Starter lesson; the examples cover the daily inspection and control path for one service."
+    },
+    {
+      "id": "linux.journalctl",
+      "name": "journalctl",
+      "summary": "Query the systemd journal.",
+      "synopsis": "journalctl [options]",
+      "defaultBehavior": "Without options, journalctl prints the whole journal, oldest first, through a pager.",
+      "description": "Use journalctl to read the log of a service, restrict it to a time range or priority, and follow new entries while reproducing a problem.",
+      "platform": "Linux",
+      "version": "systemd 257.13",
+      "flags": [
+        {
+          "id": "unit",
+          "forms": [
+            "-u",
+            "--unit"
+          ],
+          "purpose": "Show messages of one unit.",
+          "defaultBehavior": "Messages of every unit are shown.",
+          "whenToUse": "When investigating a single service.",
+          "examples": [
+            "journalctl -u nginx"
+          ],
+          "interactions": [],
+          "constraints": [],
+          "argumentId": "unit-name"
+        },
+        {
+          "id": "follow",
+          "forms": [
+            "-f",
+            "--follow"
+          ],
+          "purpose": "Keep printing new entries as they arrive.",
+          "defaultBehavior": "journalctl exits after printing.",
+          "whenToUse": "While reproducing a problem.",
+          "examples": [
+            "journalctl -u nginx -f"
+          ],
+          "interactions": [],
+          "constraints": []
+        },
+        {
+          "id": "since",
+          "forms": [
+            "-S",
+            "--since"
+          ],
+          "purpose": "Show entries newer than a time.",
+          "defaultBehavior": "The journal starts at the oldest entry.",
+          "whenToUse": "When only a recent incident matters.",
+          "examples": [
+            "journalctl -u nginx --since \"10 min ago\""
+          ],
+          "interactions": [],
+          "constraints": [],
+          "argumentId": "time"
+        },
+        {
+          "id": "lines",
+          "forms": [
+            "-n",
+            "--lines"
+          ],
+          "purpose": "Show the most recent N entries.",
+          "defaultBehavior": "Every matching entry is shown.",
+          "whenToUse": "For a quick look at the latest messages.",
+          "examples": [
+            "journalctl -u nginx -n 20"
+          ],
+          "interactions": [],
+          "constraints": [],
+          "argumentId": "count"
+        },
+        {
+          "id": "priority",
+          "forms": [
+            "-p",
+            "--priority"
+          ],
+          "purpose": "Show entries of a priority or higher.",
+          "defaultBehavior": "Every priority is shown.",
+          "whenToUse": "To find errors among informational messages.",
+          "examples": [
+            "journalctl -p err -b"
+          ],
+          "interactions": [],
+          "constraints": [],
+          "argumentId": "level"
+        },
+        {
+          "id": "boot",
+          "forms": [
+            "-b",
+            "--boot"
+          ],
+          "purpose": "Show entries from the current boot.",
+          "defaultBehavior": "Entries from every boot are shown.",
+          "whenToUse": "After a reboot, to ignore older history.",
+          "examples": [
+            "journalctl -p err -b"
+          ],
+          "interactions": [],
+          "constraints": []
+        }
+      ],
+      "arguments": [
+        {
+          "id": "unit-name",
+          "syntax": "UNIT",
+          "format": "A unit name; the .service suffix may be omitted.",
+          "acceptedValues": [],
+          "required": false,
+          "examples": [
+            "nginx"
+          ]
+        },
+        {
+          "id": "time",
+          "syntax": "\"TIME\"",
+          "format": "An absolute time such as \"2026-11-30 08:00\" or a relative one such as \"10 min ago\"; quote values with spaces.",
+          "acceptedValues": [],
+          "required": false,
+          "examples": [
+            "\"10 min ago\"",
+            "today"
+          ]
+        },
+        {
+          "id": "count",
+          "syntax": "N",
+          "format": "A number of entries.",
+          "acceptedValues": [],
+          "required": false,
+          "examples": [
+            "20"
+          ]
+        },
+        {
+          "id": "level",
+          "syntax": "LEVEL",
+          "format": "A priority name or number.",
+          "acceptedValues": [
+            "emerg",
+            "alert",
+            "crit",
+            "err",
+            "warning",
+            "notice",
+            "info",
+            "debug"
+          ],
+          "required": false,
+          "examples": [
+            "err",
+            "warning"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "id": "unit",
+          "title": "Read the log of a service",
+          "scenario": "nginx returns errors and its log must be read.",
+          "command": "journalctl -u nginx",
+          "tokens": [
+            {
+              "type": "flag",
+              "id": "unit",
+              "token": "-u",
+              "explanation": "Restricts the output to one unit."
+            },
+            {
+              "type": "argument",
+              "id": "unit-name",
+              "token": "nginx",
+              "explanation": "The unit nginx.service."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "Nov 30 08:54:13 web1 systemd[1]: Started nginx.service - A high performance web server.\nNov 30 10:58:02 web1 nginx[4310]: connect() failed (111: Connection refused) while connecting to upstream"
+          },
+          "interpretation": "The service started normally; the later error shows the upstream application refused connections.",
+          "difficulty": "foundation",
+          "risks": []
+        },
+        {
+          "id": "lines",
+          "title": "Show the latest entries",
+          "scenario": "Only the most recent messages are needed.",
+          "command": "journalctl -u nginx -n 20",
+          "tokens": [
+            {
+              "type": "flag",
+              "id": "unit",
+              "token": "-u",
+              "explanation": "Selects the unit."
+            },
+            {
+              "type": "argument",
+              "id": "unit-name",
+              "token": "nginx",
+              "explanation": "The unit to read."
+            },
+            {
+              "type": "flag",
+              "id": "lines",
+              "token": "-n",
+              "explanation": "Limits the number of entries."
+            },
+            {
+              "type": "argument",
+              "id": "count",
+              "token": "20",
+              "explanation": "The 20 most recent entries."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "Nov 30 10:58:02 web1 nginx[4310]: connect() failed (111: Connection refused) while connecting to upstream"
+          },
+          "interpretation": "The newest entries appear last; the upstream error is the most recent event.",
+          "difficulty": "foundation",
+          "risks": []
+        },
+        {
+          "id": "follow",
+          "title": "Follow a log live",
+          "scenario": "A request is reproduced and its log lines must appear as they happen.",
+          "command": "journalctl -u nginx -f",
+          "tokens": [
+            {
+              "type": "flag",
+              "id": "unit",
+              "token": "-u",
+              "explanation": "Selects the unit."
+            },
+            {
+              "type": "argument",
+              "id": "unit-name",
+              "token": "nginx",
+              "explanation": "The unit to follow."
+            },
+            {
+              "type": "flag",
+              "id": "follow",
+              "token": "-f",
+              "explanation": "Keeps printing new entries until Ctrl+C."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "Nov 30 11:02:41 web1 nginx[4310]: connect() failed (111: Connection refused) while connecting to upstream"
+          },
+          "interpretation": "Each reproduced request prints a new upstream error, which confirms the failure is ongoing.",
+          "difficulty": "intermediate",
+          "risks": []
+        },
+        {
+          "id": "since",
+          "title": "Limit to a recent window",
+          "scenario": "The incident began a few minutes ago.",
+          "command": "journalctl -u nginx --since \"10 min ago\"",
+          "tokens": [
+            {
+              "type": "flag",
+              "id": "unit",
+              "token": "-u",
+              "explanation": "Selects the unit."
+            },
+            {
+              "type": "argument",
+              "id": "unit-name",
+              "token": "nginx",
+              "explanation": "The unit to read."
+            },
+            {
+              "type": "flag",
+              "id": "since",
+              "token": "--since",
+              "explanation": "Starts at the given time."
+            },
+            {
+              "type": "argument",
+              "id": "time",
+              "token": "\"10 min ago\"",
+              "explanation": "A relative time, quoted because it contains spaces."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "Nov 30 10:58:02 web1 nginx[4310]: connect() failed (111: Connection refused) while connecting to upstream"
+          },
+          "interpretation": "Only entries from the last ten minutes remain, which isolates the incident.",
+          "difficulty": "intermediate",
+          "risks": []
+        },
+        {
+          "id": "errors",
+          "title": "Show errors from this boot",
+          "scenario": "Something failed during startup.",
+          "command": "journalctl -p err -b",
+          "tokens": [
+            {
+              "type": "flag",
+              "id": "priority",
+              "token": "-p",
+              "explanation": "Filters by priority."
+            },
+            {
+              "type": "argument",
+              "id": "level",
+              "token": "err",
+              "explanation": "Error and more severe."
+            },
+            {
+              "type": "flag",
+              "id": "boot",
+              "token": "-b",
+              "explanation": "Restricts to the current boot."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "Nov 30 08:54:03 web1 postgresql[612]: FATAL:  could not open configuration file"
+          },
+          "interpretation": "Only error-level messages since boot remain; the PostgreSQL configuration error explains the failed unit.",
+          "difficulty": "advanced",
+          "risks": []
+        }
+      ],
+      "pitfalls": [
+        "Without -u, the output mixes every service; filter before reading.",
+        "Relative times with spaces must be quoted, otherwise the shell splits them.",
+        "Reading the system journal may require root or membership in the systemd-journal group."
+      ],
+      "conceptIds": [
+        "linux.systemd-unit"
+      ],
+      "sourceIds": [
+        "linux.journalctl-manual"
+      ],
+      "useCases": [
+        {
+          "situation": "A service misbehaves.",
+          "decision": "Read its log with journalctl -u <unit>."
+        },
+        {
+          "situation": "A problem must be reproduced.",
+          "decision": "Follow the log with journalctl -u <unit> -f while repeating the request."
+        },
+        {
+          "situation": "A boot did not complete cleanly.",
+          "decision": "Run journalctl -p err -b."
+        }
+      ],
+      "exampleCountRationale": "Starter lesson; the examples cover unit, time, count, priority and follow filters."
     }
   ],
   "exercises": [
@@ -2872,6 +3527,210 @@
           }
         }
       ]
+    },
+    {
+      "difficulty": "foundation",
+      "learningIds": [
+        "linux.services-logs"
+      ],
+      "executionMode": "simulated",
+      "hints": [],
+      "id": "linux.practice-systemctl-status",
+      "type": "guided-typing",
+      "prompt": "Practice reading the state of a service by entering systemctl status nginx.",
+      "competencyIds": [
+        "linux.inspect-service"
+      ],
+      "explanation": "status prints the load state, active state, main PID and recent log lines.",
+      "answer": {
+        "canonical": "systemctl status nginx",
+        "alternatives": [
+          "systemctl status nginx.service"
+        ],
+        "normalization": "trim"
+      }
+    },
+    {
+      "difficulty": "foundation",
+      "learningIds": [
+        "linux.services-logs"
+      ],
+      "executionMode": "simulated",
+      "hints": [],
+      "id": "linux.recall-systemctl-active",
+      "type": "command-recall",
+      "prompt": "Using systemctl, print only whether nginx is currently running.",
+      "competencyIds": [
+        "linux.inspect-service"
+      ],
+      "explanation": "is-active prints active or inactive and sets the exit status, which suits scripts.",
+      "answer": {
+        "canonical": "systemctl is-active nginx",
+        "alternatives": [
+          "systemctl is-active nginx.service"
+        ],
+        "normalization": "trim"
+      }
+    },
+    {
+      "difficulty": "foundation",
+      "learningIds": [
+        "linux.services-logs"
+      ],
+      "executionMode": "simulated",
+      "hints": [],
+      "id": "linux.recall-restart-reload",
+      "type": "concept-recall",
+      "prompt": "nginx must apply a changed configuration without dropping open connections. Which systemctl command fits?",
+      "competencyIds": [
+        "linux.control-service"
+      ],
+      "explanation": "reload asks the running process to reread its configuration; restart stops it and interrupts connections.",
+      "answer": {
+        "kind": "choice",
+        "options": [
+          {
+            "id": "restart",
+            "text": "restart"
+          },
+          {
+            "id": "reload",
+            "text": "reload"
+          },
+          {
+            "id": "enable",
+            "text": "enable"
+          },
+          {
+            "id": "start",
+            "text": "start"
+          }
+        ],
+        "correctOptionId": "reload"
+      }
+    },
+    {
+      "difficulty": "intermediate",
+      "learningIds": [
+        "linux.services-logs"
+      ],
+      "executionMode": "simulated",
+      "hints": [],
+      "id": "linux.recall-systemctl-failed",
+      "type": "flag-recall",
+      "prompt": "Complete the command so that only failed units are listed: systemctl list-units ____",
+      "competencyIds": [
+        "linux.control-service"
+      ],
+      "explanation": "The --failed option keeps only units in the failed state.",
+      "answer": {
+        "canonical": "--failed",
+        "alternatives": [
+          "--state=failed"
+        ],
+        "normalization": "trim"
+      }
+    },
+    {
+      "difficulty": "foundation",
+      "learningIds": [
+        "linux.services-logs"
+      ],
+      "executionMode": "simulated",
+      "hints": [],
+      "id": "linux.practice-journal-unit",
+      "type": "guided-typing",
+      "prompt": "Practice reading the log of one service by entering journalctl -u nginx.",
+      "competencyIds": [
+        "linux.read-service-logs"
+      ],
+      "explanation": "The -u option restricts the journal to one unit.",
+      "answer": {
+        "canonical": "journalctl -u nginx",
+        "alternatives": [
+          "journalctl --unit nginx",
+          "journalctl --unit=nginx",
+          "journalctl -u nginx.service"
+        ],
+        "normalization": "trim"
+      }
+    },
+    {
+      "difficulty": "intermediate",
+      "learningIds": [
+        "linux.services-logs"
+      ],
+      "executionMode": "simulated",
+      "hints": [],
+      "id": "linux.recall-journal-follow",
+      "type": "command-recall",
+      "prompt": "Using journalctl, follow the log of nginx live while you reproduce a failing request.",
+      "competencyIds": [
+        "linux.read-service-logs"
+      ],
+      "explanation": "-u selects the unit and -f keeps printing new entries until Ctrl+C.",
+      "answer": {
+        "canonical": "journalctl -u nginx -f",
+        "alternatives": [
+          "journalctl -f -u nginx",
+          "journalctl -fu nginx",
+          "journalctl --unit nginx --follow",
+          "journalctl --follow --unit nginx",
+          "journalctl --unit=nginx --follow",
+          "journalctl -u nginx --follow",
+          "journalctl --unit nginx -f"
+        ],
+        "normalization": "trim"
+      }
+    },
+    {
+      "difficulty": "intermediate",
+      "learningIds": [
+        "linux.services-logs"
+      ],
+      "executionMode": "simulated",
+      "hints": [],
+      "id": "linux.recall-journal-since",
+      "type": "command-recall",
+      "prompt": "Using journalctl, show the log of nginx for the last 10 minutes only. Write the time as \"10 min ago\".",
+      "competencyIds": [
+        "linux.read-service-logs"
+      ],
+      "explanation": "--since starts the output at the given time; quote relative times that contain spaces.",
+      "answer": {
+        "canonical": "journalctl -u nginx --since \"10 min ago\"",
+        "alternatives": [
+          "journalctl --unit nginx --since \"10 min ago\"",
+          "journalctl --since \"10 min ago\" -u nginx",
+          "journalctl -u nginx -S \"10 min ago\"",
+          "journalctl -u nginx --since '10 min ago'",
+          "journalctl --unit=nginx --since=\"10 min ago\"",
+          "journalctl -u nginx --since=\"10 min ago\""
+        ],
+        "normalization": "trim"
+      }
+    },
+    {
+      "difficulty": "intermediate",
+      "learningIds": [
+        "linux.services-logs"
+      ],
+      "executionMode": "simulated",
+      "hints": [],
+      "id": "linux.fill-journal-priority",
+      "type": "fill-argument",
+      "prompt": "Complete this template by supplying only the priority name: journalctl -p ____ -b. Show error-level messages from the current boot.",
+      "competencyIds": [
+        "linux.read-service-logs"
+      ],
+      "explanation": "err is priority 3; -p shows that priority and every more severe one.",
+      "answer": {
+        "canonical": "err",
+        "alternatives": [
+          "3"
+        ],
+        "normalization": "trim"
+      }
     }
   ],
   "procedures": [
@@ -3357,6 +4216,134 @@
         {
           "type": "practice",
           "exerciseId": "linux.diagnose-no-default"
+        }
+      ]
+    },
+    {
+      "id": "linux.services-logs",
+      "title": "Services and logs",
+      "moduleId": "linux.system",
+      "position": 0,
+      "difficulty": "foundation",
+      "estimatedMinutes": 15,
+      "objectives": [
+        "Determine whether a service is running and enabled.",
+        "Choose between restart and reload.",
+        "Filter a service log by unit, time and priority."
+      ],
+      "prerequisiteIds": [],
+      "competencyIds": [
+        "linux.inspect-service",
+        "linux.control-service",
+        "linux.read-service-logs"
+      ],
+      "conceptIds": [
+        "linux.systemd-unit"
+      ],
+      "commandIds": [
+        "linux.systemctl",
+        "linux.journalctl"
+      ],
+      "exerciseIds": [
+        "linux.practice-systemctl-status",
+        "linux.recall-systemctl-active",
+        "linux.recall-restart-reload",
+        "linux.recall-systemctl-failed",
+        "linux.practice-journal-unit",
+        "linux.recall-journal-follow",
+        "linux.recall-journal-since",
+        "linux.fill-journal-priority"
+      ],
+      "sections": [
+        {
+          "type": "text",
+          "text": "When a service misbehaves, read its state first, then its log, and change state only after both. Terminal results in this lesson are simulated excerpts."
+        },
+        {
+          "type": "concept",
+          "conceptId": "linux.systemd-unit"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.systemctl",
+          "exampleId": "status"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.practice-systemctl-status"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.systemctl",
+          "exampleId": "is-active"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.recall-systemctl-active"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.systemctl",
+          "exampleId": "restart"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.systemctl",
+          "exampleId": "reload"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.recall-restart-reload"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.systemctl",
+          "exampleId": "failed"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.recall-systemctl-failed"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.journalctl",
+          "exampleId": "unit"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.practice-journal-unit"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.journalctl",
+          "exampleId": "lines"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.journalctl",
+          "exampleId": "follow"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.recall-journal-follow"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.journalctl",
+          "exampleId": "since"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.recall-journal-since"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.journalctl",
+          "exampleId": "errors"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.fill-journal-priority"
         }
       ]
     }

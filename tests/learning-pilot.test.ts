@@ -21,8 +21,8 @@ function readPilot() {
 
 it('validates the pilot structurally, semantically and editorially', () => {
   const pilot = readPilot();
-  expect(pilot.modules).toHaveLength(2);
-  expect(pilot.lessons).toHaveLength(3);
+  expect(pilot.modules).toHaveLength(3);
+  expect(pilot.lessons).toHaveLength(4);
   expect(validateReferences(pilot, new Map())).toEqual([]);
   expect(auditLearningPack(pilot)).toEqual([]);
 });
@@ -149,13 +149,48 @@ it('adds the addresses and routes lesson covering the remaining exercise types',
   expect(scenario.steps.at(-1)?.onCorrect).toMatchObject({ type: 'complete', success: true });
 });
 
+/** Returns every accepted answer form of a typed exercise. */
+function accepted(id: string): string[] {
+  const item = readPilot().exercises.find((entry) => entry.id === id);
+  if (!item || !('answer' in item) || !('canonical' in item.answer)) throw new Error(`Missing typed exercise ${id}.`);
+  return [item.answer.canonical, ...item.answer.alternatives];
+}
+
+/** Exercise types answered by typing a command or argument. */
+const typedTypes = new Set(['guided-typing', 'command-recall', 'flag-recall', 'fill-argument', 'command-correction']);
+
+/** Asserts the shared shape of a muscle-memory lesson and returns its exercises. */
+function expectTypedLesson(id: string, opts: {
+  moduleId: string; position: number; difficulty: 'foundation' | 'intermediate';
+  prerequisiteIds: string[]; competencyIds: string[]; commandIds: string[];
+}) {
+  const { pack, lesson, exercises } = readLesson(id);
+  const { commandIds, ...placement } = opts;
+  expect(lesson).toMatchObject(placement);
+  if (commandIds.length) expect(lesson.commandIds).toEqual(commandIds);
+  expect(pack.modules.find(({ id: moduleId }) => moduleId === opts.moduleId)?.lessonIds[opts.position]).toBe(id);
+  expect(exercises.length).toBeGreaterThanOrEqual(6);
+  expect(exercises.length).toBeLessThanOrEqual(8);
+  const typed = exercises.filter(({ type }) => typedTypes.has(type));
+  expect(typed.length / exercises.length).toBeGreaterThanOrEqual(0.75);
+  for (const item of typed) {
+    if (!('answer' in item) || !('normalization' in item.answer)) throw new Error(`Untyped answer ${item.id}.`);
+    expect(item.answer.normalization).toBe('trim');
+  }
+  const unaided = exercises.filter(({ type }) => type !== 'guided-typing');
+  expect(new Set(unaided.flatMap(({ competencyIds }) => competencyIds))).toEqual(new Set(opts.competencyIds));
+  return { pack, lesson, exercises };
+}
+
+/** Asserts that every listed form is accepted for each exercise. */
+function expectAccepted(expectations: Record<string, string[]>) {
+  for (const [id, forms] of Object.entries(expectations)) {
+    for (const form of forms) expect(accepted(id)).toContain(form);
+  }
+}
+
 it('accepts equivalent command forms a learner may type on a phone', () => {
   const { exercises } = readPilot();
-  const accepted = (id: string) => {
-    const item = exercises.find((entry) => entry.id === id);
-    if (!item || !('answer' in item) || !('canonical' in item.answer)) throw new Error(`Missing typed exercise ${id}.`);
-    return [item.answer.canonical, ...item.answer.alternatives];
-  };
   const expectations: Record<string, string[]> = {
     'linux.correct-route-get': ['ip r get 192.0.2.10', 'ip route get to 192.0.2.10', 'ip -4 route get 192.0.2.10'],
     'linux.recall-ip-default': ['ip r show default', 'ip r list default', 'ip -4 r list default'],
@@ -168,6 +203,31 @@ it('accepts equivalent command forms a learner may type on a phone', () => {
   }
   const correction = exercises.find(({ id }) => id === 'linux.correct-route-get');
   expect(correction?.explanation).not.toContain('lists routes that match the given prefix');
+});
+
+it('uses only documentation addresses and names', () => {
+  const pack = JSON.parse(readFileSync(join(pilotDirectory, 'linux-networking.json'), 'utf8'));
+  const text = JSON.stringify({ ...pack, sources: [] });
+  const documentation = [/^127\./, /^10\./, /^172\.(1[6-9]|2\d|3[01])\./, /^192\.168\./, /^192\.0\.2\./, /^198\.51\.100\./, /^203\.0\.113\./, /^0\.0\.0\.0$/, /^255\./];
+  for (const address of text.match(/\b\d{1,3}(?:\.\d{1,3}){3}\b/g) ?? []) {
+    expect(documentation.some((range) => range.test(address)), address).toBe(true);
+  }
+  for (const name of text.match(/\b[a-z0-9.-]+\.(?:com|net|org)\b/gi) ?? []) {
+    expect(/(^|\.)example\.(com|net|org)$/i.test(name), name).toBe(true);
+  }
+});
+
+it('adds the services and logs lesson', () => {
+  expectTypedLesson('linux.services-logs', {
+    moduleId: 'linux.system', position: 0, difficulty: 'foundation', prerequisiteIds: [],
+    competencyIds: ['linux.inspect-service', 'linux.control-service', 'linux.read-service-logs'],
+    commandIds: ['linux.systemctl', 'linux.journalctl'],
+  });
+  expectAccepted({
+    'linux.recall-journal-since': ['journalctl -u nginx --since "10 min ago"', 'journalctl --unit nginx --since "10 min ago"'],
+    'linux.recall-journal-follow': ['journalctl -u nginx -f', 'journalctl -fu nginx'],
+    'linux.practice-systemctl-status': ['systemctl status nginx', 'systemctl status nginx.service'],
+  });
 });
 
 it('embeds a valid linked example and the generated input schema in the authoring prompt', () => {
