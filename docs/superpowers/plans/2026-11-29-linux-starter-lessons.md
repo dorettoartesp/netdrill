@@ -67,7 +67,7 @@
 **Files:**
 - Modify: `docs/runbooks/content-authoring-v2.md` (verification record for the new lessons)
 
-- [ ] **Step 1: Preview against production.** Run `parseLearningPack`, `validateReferences` and `auditLearningPack` on the pack (as the tests do). Expected: no issues.
-- [ ] **Step 2: Seed production.** With the production `TURSO_DATABASE_URL`/`TURSO_AUTH_TOKEN` for `netdrill-v2` loaded from a chmod 600 scratch file, run `npm run db:seed-learning`. Expected: `Learning seed completed. Packs: 1.`, with more submitted entities than the previous 28. Delete the scratch file afterwards.
+- [x] **Step 1: Preview against production.** Run `parseLearningPack`, `validateReferences` and `auditLearningPack` on the pack (as the tests do). Expected: no issues.
+- [x] **Step 2: Seed production.** With the production `TURSO_DATABASE_URL`/`TURSO_AUTH_TOKEN` for `netdrill-prd` (the database the Vercel production deployment reads; the 2026-11-29 seed targeted the unused `netdrill-v2` by mistake and was repeated against `netdrill-prd` on 2026-11-30, 64 entities) loaded from a chmod 600 scratch file, run `npm run db:seed-learning`. Expected: `Learning seed completed. Packs: 1.`, with more submitted entities than the previous 28. Delete the scratch file afterwards.
 - [ ] **Step 3: Smoke check.** `curl` the production `/learn` (expect 307 to `/login` without a session). Ask the owner to sign in on their phone and open both new lessons.
 - [ ] **Step 4: Commit the runbook update, push the branch and merge to `main`** (fast-forward).

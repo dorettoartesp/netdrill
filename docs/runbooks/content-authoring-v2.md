@@ -20,6 +20,8 @@ TURSO_DATABASE_URL=file:learning-pilot.db npm run db:seed-learning
 
 The command reads the JSON files in `content/v2/` in filename order and uses the same merge semantics as the import API. Each pack is imported in its own transaction. The summary counts submitted entities, including unchanged records. Repeating the seed preserves existing attempts, review state and lesson progress. The seed runs only when invoked.
 
+The production deployment reads the Turso database `netdrill-prd`; `netdrill-v2` is not used by the site. To seed production, write `TURSO_DATABASE_URL` (`turso db show netdrill-prd --url`) and a short-lived `TURSO_AUTH_TOKEN` (`turso db tokens create netdrill-prd --expiration 1d`) to a chmod 600 scratch file, source it, run the seed, delete the file, and confirm the counts with `turso db shell netdrill-prd "select kind, count(*) from learning_entities group by kind"`.
+
 ## Pilot verification
 
 The pilot references [iproute2 6.19.0 ss(8)](https://raw.githubusercontent.com/iproute2/iproute2/v6.19.0/man/man8/ss.8) and [lsof 4.99.4 lsof(8)](https://raw.githubusercontent.com/lsof-org/lsof/4.99.4/Lsof.8). All 16 command examples were checked on Linux with the corresponding installed versions using a short-lived Python process with a TCP listener, one established connection and a bound UDP socket. All endpoints were on IPv4 loopback. Verification substituted test-owned ports and the fixture PID and retained only fixture observations. The Docker daemon was unavailable and the user-mapped network namespace could not be created, so the check ran on the development host.

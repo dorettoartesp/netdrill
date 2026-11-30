@@ -26,3 +26,6 @@ Chronological record of technical, architectural, and governance decisions agree
 
 ## 2026-11-29
 - **Pilot release boundary:** Local acceptance and disposable libSQL HTTP rehearsal establish candidate behavior. Hosted HML validation, owner pilot acceptance and approved production targets govern cutover. The transitional v1 routes independently verify signed sessions. `APP_PIN` is canonical, `APP_PASSWORD` is a compatibility alias, and production requires an explicit signing secret.
+
+## 2026-11-30
+- **Production learning database:** The Vercel production deployment reads Turso `netdrill-prd`. Learning packs are seeded there; `netdrill-v2` holds an unused copy.
