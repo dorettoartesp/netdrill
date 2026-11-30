@@ -22,7 +22,7 @@ function readPilot() {
 it('validates the pilot structurally, semantically and editorially', () => {
   const pilot = readPilot();
   expect(pilot.modules).toHaveLength(3);
-  expect(pilot.lessons).toHaveLength(4);
+  expect(pilot.lessons).toHaveLength(5);
   expect(validateReferences(pilot, new Map())).toEqual([]);
   expect(auditLearningPack(pilot)).toEqual([]);
 });
@@ -227,6 +227,19 @@ it('adds the services and logs lesson', () => {
     'linux.recall-journal-since': ['journalctl -u nginx --since "10 min ago"', 'journalctl --unit nginx --since "10 min ago"'],
     'linux.recall-journal-follow': ['journalctl -u nginx -f', 'journalctl -fu nginx'],
     'linux.practice-systemctl-status': ['systemctl status nginx', 'systemctl status nginx.service'],
+  });
+});
+
+it('adds the files and search lesson', () => {
+  expectTypedLesson('linux.files-search', {
+    moduleId: 'linux.system', position: 1, difficulty: 'foundation', prerequisiteIds: [],
+    competencyIds: ['linux.find-files', 'linux.search-text', 'linux.follow-file'],
+    commandIds: ['linux.find', 'linux.grep', 'linux.tail'],
+  });
+  expectAccepted({
+    'linux.recall-grep-recursive': ['grep -rn timeout /etc/nginx', 'grep -nr timeout /etc/nginx', 'grep -r -n timeout /etc/nginx'],
+    'linux.recall-tail-lines': ['tail -n 50 /var/log/syslog', 'tail -50 /var/log/syslog', 'tail --lines=50 /var/log/syslog'],
+    'linux.practice-grep-ignore-case': ['grep -i error app.log', 'grep --ignore-case error app.log'],
   });
 });
 

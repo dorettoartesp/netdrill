@@ -31,7 +31,8 @@
       "position": 2,
       "description": "Inspect services, logs, files, disk space and memory on a Linux host.",
       "lessonIds": [
-        "linux.services-logs"
+        "linux.services-logs",
+        "linux.files-search"
       ]
     }
   ],
@@ -113,6 +114,24 @@
       "id": "linux.read-service-logs",
       "title": "Read service logs",
       "outcome": "Filter the journal by unit, time and priority and follow new entries.",
+      "prerequisiteIds": []
+    },
+    {
+      "id": "linux.find-files",
+      "title": "Find files",
+      "outcome": "Locate files by name, age and size under a directory.",
+      "prerequisiteIds": []
+    },
+    {
+      "id": "linux.search-text",
+      "title": "Search text",
+      "outcome": "Search files for a pattern, case-insensitively, recursively and with line numbers.",
+      "prerequisiteIds": []
+    },
+    {
+      "id": "linux.follow-file",
+      "title": "Read the end of a file",
+      "outcome": "Print the last lines of a log file and follow new lines as they are written.",
       "prerequisiteIds": []
     }
   ],
@@ -243,6 +262,20 @@
         "linux.systemctl-manual",
         "linux.journalctl-manual"
       ]
+    },
+    {
+      "id": "linux.find-vs-grep",
+      "title": "find versus grep",
+      "explanation": "find selects files by their attributes: name, type, age or size. grep reads file contents and prints matching lines. Use find when the file is unknown and grep when the text is unknown.",
+      "example": "find /var/log -name \"*.log\" lists log files; grep -i error app.log prints the error lines inside one of them.",
+      "misconceptions": [
+        "grep -r searches contents recursively, but it does not filter by file age or size.",
+        "An unquoted wildcard such as *.log is expanded by the shell before find sees it; quote the pattern."
+      ],
+      "sourceIds": [
+        "linux.find-manual",
+        "linux.grep-manual"
+      ]
     }
   ],
   "sources": [
@@ -315,6 +348,30 @@
       "title": "systemd journalctl(1)",
       "url": "https://www.freedesktop.org/software/systemd/man/257/journalctl.html",
       "version": "systemd 257.13",
+      "platform": "Linux",
+      "verifiedOn": "2026-11-30"
+    },
+    {
+      "id": "linux.find-manual",
+      "title": "GNU findutils find(1)",
+      "url": "https://www.gnu.org/software/findutils/manual/html_mono/find.html",
+      "version": "GNU findutils 4.10.0",
+      "platform": "Linux",
+      "verifiedOn": "2026-11-30"
+    },
+    {
+      "id": "linux.grep-manual",
+      "title": "GNU grep manual",
+      "url": "https://www.gnu.org/software/grep/manual/grep.html",
+      "version": "GNU grep 3.11",
+      "platform": "Linux",
+      "verifiedOn": "2026-11-30"
+    },
+    {
+      "id": "linux.tail-manual",
+      "title": "GNU coreutils tail invocation",
+      "url": "https://www.gnu.org/software/coreutils/manual/html_node/tail-invocation.html",
+      "version": "GNU coreutils 9.7",
       "platform": "Linux",
       "verifiedOn": "2026-11-30"
     }
@@ -2864,6 +2921,776 @@
         }
       ],
       "exampleCountRationale": "Starter lesson; the examples cover unit, time, count, priority and follow filters."
+    },
+    {
+      "id": "linux.find",
+      "name": "find",
+      "summary": "Search a directory tree for files that match an expression.",
+      "synopsis": "find [PATH...] [EXPRESSION]",
+      "defaultBehavior": "Without an expression, find prints every file and directory under the current directory.",
+      "description": "Use find when the file itself is unknown: by name pattern, type, modification age or size. Give the starting path first, then the tests.",
+      "platform": "Linux",
+      "version": "GNU findutils 4.10.0",
+      "flags": [
+        {
+          "id": "name",
+          "forms": [
+            "-name"
+          ],
+          "purpose": "Match the file name against a shell pattern.",
+          "defaultBehavior": "Every name matches.",
+          "whenToUse": "When part of the file name is known.",
+          "examples": [
+            "find /var/log -name \"*.log\""
+          ],
+          "interactions": [],
+          "constraints": [],
+          "argumentId": "pattern"
+        },
+        {
+          "id": "type",
+          "forms": [
+            "-type"
+          ],
+          "purpose": "Match the file type.",
+          "defaultBehavior": "Every type matches.",
+          "whenToUse": "To keep only regular files (f) or directories (d).",
+          "examples": [
+            "find /var/log -type f -name \"*.log\""
+          ],
+          "interactions": [],
+          "constraints": [],
+          "argumentId": "kind"
+        },
+        {
+          "id": "mtime",
+          "forms": [
+            "-mtime"
+          ],
+          "purpose": "Match the modification age in days.",
+          "defaultBehavior": "Every age matches.",
+          "whenToUse": "To find files changed recently.",
+          "examples": [
+            "find /var/log -mtime -1"
+          ],
+          "interactions": [],
+          "constraints": [],
+          "argumentId": "days"
+        },
+        {
+          "id": "size",
+          "forms": [
+            "-size"
+          ],
+          "purpose": "Match the file size.",
+          "defaultBehavior": "Every size matches.",
+          "whenToUse": "To find files that fill a disk.",
+          "examples": [
+            "find / -size +100M"
+          ],
+          "interactions": [],
+          "constraints": [],
+          "argumentId": "amount"
+        }
+      ],
+      "arguments": [
+        {
+          "id": "path",
+          "syntax": "PATH",
+          "format": "The directory where the search starts; it must precede the expression.",
+          "acceptedValues": [],
+          "required": false,
+          "examples": [
+            "/var/log",
+            "/"
+          ]
+        },
+        {
+          "id": "pattern",
+          "syntax": "\"PATTERN\"",
+          "format": "A shell pattern; quote it so that the shell does not expand it.",
+          "acceptedValues": [],
+          "required": false,
+          "examples": [
+            "\"*.log\""
+          ]
+        },
+        {
+          "id": "kind",
+          "syntax": "TYPE",
+          "format": "A file type letter.",
+          "acceptedValues": [
+            "f",
+            "d",
+            "l"
+          ],
+          "required": false,
+          "examples": [
+            "f",
+            "d"
+          ]
+        },
+        {
+          "id": "days",
+          "syntax": "N",
+          "format": "Days; -N means less than N days, +N more than N days.",
+          "acceptedValues": [],
+          "required": false,
+          "examples": [
+            "-1",
+            "+30"
+          ],
+          "units": "days"
+        },
+        {
+          "id": "amount",
+          "syntax": "SIZE",
+          "format": "A size with a unit suffix; +SIZE means larger than.",
+          "acceptedValues": [],
+          "required": false,
+          "examples": [
+            "+100M"
+          ],
+          "units": "k, M or G"
+        }
+      ],
+      "examples": [
+        {
+          "id": "name",
+          "title": "Find files by name",
+          "scenario": "The log files of a host must be located.",
+          "command": "find /var/log -name \"*.log\"",
+          "tokens": [
+            {
+              "type": "argument",
+              "id": "path",
+              "token": "/var/log",
+              "explanation": "Starts the search in /var/log."
+            },
+            {
+              "type": "flag",
+              "id": "name",
+              "token": "-name",
+              "explanation": "Tests the file name."
+            },
+            {
+              "type": "argument",
+              "id": "pattern",
+              "token": "\"*.log\"",
+              "explanation": "Names ending in .log, quoted for find."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "/var/log/nginx/error.log\n/var/log/nginx/access.log"
+          },
+          "interpretation": "Two nginx logs match; their paths can be passed to grep or tail.",
+          "difficulty": "foundation",
+          "risks": []
+        },
+        {
+          "id": "type-name",
+          "title": "Keep only regular files",
+          "scenario": "Directories named like logs must be excluded.",
+          "command": "find /var/log -type f -name \"*.log\"",
+          "tokens": [
+            {
+              "type": "argument",
+              "id": "path",
+              "token": "/var/log",
+              "explanation": "The starting directory."
+            },
+            {
+              "type": "flag",
+              "id": "type",
+              "token": "-type",
+              "explanation": "Tests the file type."
+            },
+            {
+              "type": "argument",
+              "id": "kind",
+              "token": "f",
+              "explanation": "Regular files only."
+            },
+            {
+              "type": "flag",
+              "id": "name",
+              "token": "-name",
+              "explanation": "Tests the name."
+            },
+            {
+              "type": "argument",
+              "id": "pattern",
+              "token": "\"*.log\"",
+              "explanation": "The quoted name pattern."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "/var/log/nginx/error.log\n/var/log/nginx/access.log"
+          },
+          "interpretation": "Only regular files are listed, so the result is safe to pass to commands that read files.",
+          "difficulty": "intermediate",
+          "risks": []
+        },
+        {
+          "id": "recent",
+          "title": "Find recently changed files",
+          "scenario": "Something changed in the logs during the last day.",
+          "command": "find /var/log -mtime -1",
+          "tokens": [
+            {
+              "type": "argument",
+              "id": "path",
+              "token": "/var/log",
+              "explanation": "The starting directory."
+            },
+            {
+              "type": "flag",
+              "id": "mtime",
+              "token": "-mtime",
+              "explanation": "Tests the modification age."
+            },
+            {
+              "type": "argument",
+              "id": "days",
+              "token": "-1",
+              "explanation": "Modified less than one day ago."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "/var/log/nginx/access.log"
+          },
+          "interpretation": "Only access.log changed in the last 24 hours; error.log is older.",
+          "difficulty": "intermediate",
+          "risks": []
+        },
+        {
+          "id": "large",
+          "title": "Find large files",
+          "scenario": "A file system is full and the largest files must be found.",
+          "command": "find / -size +100M",
+          "tokens": [
+            {
+              "type": "argument",
+              "id": "path",
+              "token": "/",
+              "explanation": "Searches the whole file system."
+            },
+            {
+              "type": "flag",
+              "id": "size",
+              "token": "-size",
+              "explanation": "Tests the size."
+            },
+            {
+              "type": "argument",
+              "id": "amount",
+              "token": "+100M",
+              "explanation": "Larger than 100 MiB."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "/var/backups/db.img"
+          },
+          "interpretation": "db.img exceeds 100 MiB and is a candidate for cleanup.",
+          "difficulty": "advanced",
+          "risks": [
+            "Searching / reads every mounted file system; add -xdev to stay on one."
+          ]
+        }
+      ],
+      "pitfalls": [
+        "The path must come before the tests; find -name \"*.log\" /var/log fails.",
+        "Quote patterns: an unquoted *.log may be expanded by the shell.",
+        "Permission errors on unreadable directories are printed to stderr; add 2>/dev/null to hide them."
+      ],
+      "conceptIds": [
+        "linux.find-vs-grep"
+      ],
+      "sourceIds": [
+        "linux.find-manual"
+      ],
+      "useCases": [
+        {
+          "situation": "The location of a file is unknown.",
+          "decision": "Use find PATH -name \"PATTERN\"."
+        },
+        {
+          "situation": "A disk is full.",
+          "decision": "Use find / -size +100M to list large files."
+        },
+        {
+          "situation": "Something changed recently.",
+          "decision": "Use find PATH -mtime -1."
+        }
+      ],
+      "exampleCountRationale": "Starter lesson; the examples cover name, type, age and size tests."
+    },
+    {
+      "id": "linux.grep",
+      "name": "grep",
+      "summary": "Print lines that match a pattern.",
+      "synopsis": "grep [OPTION...] PATTERN [FILE...]",
+      "defaultBehavior": "grep prints every line of the input files that matches the pattern, case-sensitively.",
+      "description": "Use grep when the text is known but its location is not: search one file, a whole directory tree, ignore case, number the lines or exclude matching lines.",
+      "platform": "Linux",
+      "version": "GNU grep 3.11",
+      "flags": [
+        {
+          "id": "ignore-case",
+          "forms": [
+            "-i",
+            "--ignore-case"
+          ],
+          "purpose": "Ignore letter case.",
+          "defaultBehavior": "Matching is case-sensitive.",
+          "whenToUse": "When logs mix ERROR and error.",
+          "examples": [
+            "grep -i error app.log"
+          ],
+          "interactions": [],
+          "constraints": []
+        },
+        {
+          "id": "recursive",
+          "forms": [
+            "-r",
+            "--recursive"
+          ],
+          "purpose": "Search every file under a directory.",
+          "defaultBehavior": "Only the named files are read.",
+          "whenToUse": "When the file containing a setting is unknown.",
+          "examples": [
+            "grep -rn timeout /etc/nginx"
+          ],
+          "interactions": [],
+          "constraints": []
+        },
+        {
+          "id": "line-number",
+          "forms": [
+            "-n",
+            "--line-number"
+          ],
+          "purpose": "Prefix each match with its line number.",
+          "defaultBehavior": "No line numbers are printed.",
+          "whenToUse": "When the match must be edited afterwards.",
+          "examples": [
+            "grep -rn timeout /etc/nginx"
+          ],
+          "interactions": [],
+          "constraints": []
+        },
+        {
+          "id": "invert",
+          "forms": [
+            "-v",
+            "--invert-match"
+          ],
+          "purpose": "Print lines that do not match.",
+          "defaultBehavior": "Matching lines are printed.",
+          "whenToUse": "To hide comments or noise.",
+          "examples": [
+            "grep -v '^#' nginx.conf"
+          ],
+          "interactions": [],
+          "constraints": []
+        },
+        {
+          "id": "count",
+          "forms": [
+            "-c",
+            "--count"
+          ],
+          "purpose": "Print the number of matching lines.",
+          "defaultBehavior": "The lines themselves are printed.",
+          "whenToUse": "To measure how often an error occurs.",
+          "examples": [
+            "grep -c ERROR app.log"
+          ],
+          "interactions": [],
+          "constraints": []
+        }
+      ],
+      "arguments": [
+        {
+          "id": "pattern",
+          "syntax": "PATTERN",
+          "format": "A basic regular expression; quote it when it contains special characters.",
+          "acceptedValues": [],
+          "required": true,
+          "examples": [
+            "error",
+            "'^#'"
+          ]
+        },
+        {
+          "id": "file",
+          "syntax": "FILE",
+          "format": "A file or, with -r, a directory.",
+          "acceptedValues": [],
+          "required": false,
+          "examples": [
+            "app.log",
+            "/etc/nginx"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "id": "ignore-case",
+          "title": "Search a log in any case",
+          "scenario": "An application log mixes ERROR and error.",
+          "command": "grep -i error app.log",
+          "tokens": [
+            {
+              "type": "flag",
+              "id": "ignore-case",
+              "token": "-i",
+              "explanation": "Ignores case."
+            },
+            {
+              "type": "argument",
+              "id": "pattern",
+              "token": "error",
+              "explanation": "The text to find."
+            },
+            {
+              "type": "argument",
+              "id": "file",
+              "token": "app.log",
+              "explanation": "The file to read."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "ERROR db timeout\nerror cache miss"
+          },
+          "interpretation": "Both lines match regardless of case; the database timeout is the first lead.",
+          "difficulty": "foundation",
+          "risks": []
+        },
+        {
+          "id": "count",
+          "title": "Count matching lines",
+          "scenario": "The frequency of an error must be measured.",
+          "command": "grep -c ERROR app.log",
+          "tokens": [
+            {
+              "type": "flag",
+              "id": "count",
+              "token": "-c",
+              "explanation": "Prints a count instead of lines."
+            },
+            {
+              "type": "argument",
+              "id": "pattern",
+              "token": "ERROR",
+              "explanation": "Case-sensitive pattern."
+            },
+            {
+              "type": "argument",
+              "id": "file",
+              "token": "app.log",
+              "explanation": "The file to read."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "1"
+          },
+          "interpretation": "One line contains ERROR in upper case; add -i to count both spellings.",
+          "difficulty": "foundation",
+          "risks": []
+        },
+        {
+          "id": "recursive",
+          "title": "Search a configuration tree",
+          "scenario": "The file that sets a timeout in nginx is unknown.",
+          "command": "grep -rn timeout /etc/nginx",
+          "tokens": [
+            {
+              "type": "flag",
+              "id": "recursive",
+              "token": "-r",
+              "explanation": "Searches every file under the directory."
+            },
+            {
+              "type": "flag",
+              "id": "line-number",
+              "token": "-n",
+              "explanation": "Prints line numbers."
+            },
+            {
+              "type": "argument",
+              "id": "pattern",
+              "token": "timeout",
+              "explanation": "The setting to find."
+            },
+            {
+              "type": "argument",
+              "id": "file",
+              "token": "/etc/nginx",
+              "explanation": "The directory to search."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "/etc/nginx/nginx.conf:2:keepalive_timeout 65;\n/etc/nginx/nginx.conf:3:proxy_read_timeout 30;"
+          },
+          "interpretation": "Both timeouts are set in nginx.conf on lines 2 and 3, which tells the editor where to go.",
+          "difficulty": "intermediate",
+          "risks": []
+        },
+        {
+          "id": "invert",
+          "title": "Hide comment lines",
+          "scenario": "Only the active settings of a configuration file matter.",
+          "command": "grep -v '^#' nginx.conf",
+          "tokens": [
+            {
+              "type": "flag",
+              "id": "invert",
+              "token": "-v",
+              "explanation": "Prints non-matching lines."
+            },
+            {
+              "type": "argument",
+              "id": "pattern",
+              "token": "'^#'",
+              "explanation": "Lines that start with #, quoted for the shell."
+            },
+            {
+              "type": "argument",
+              "id": "file",
+              "token": "nginx.conf",
+              "explanation": "The file to read."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "keepalive_timeout 65;\nproxy_read_timeout 30;"
+          },
+          "interpretation": "Comment lines are removed and only effective settings remain.",
+          "difficulty": "advanced",
+          "risks": []
+        }
+      ],
+      "pitfalls": [
+        "Without -i, ERROR and error are different patterns.",
+        "Quote patterns that contain spaces, ^, $ or *.",
+        "grep -r follows the given directory only; it does not filter by file age or size, which is the job of find."
+      ],
+      "conceptIds": [
+        "linux.find-vs-grep"
+      ],
+      "sourceIds": [
+        "linux.grep-manual"
+      ],
+      "useCases": [
+        {
+          "situation": "An error message must be located in a log.",
+          "decision": "Use grep -i PATTERN FILE."
+        },
+        {
+          "situation": "The file that sets an option is unknown.",
+          "decision": "Use grep -rn OPTION DIRECTORY."
+        },
+        {
+          "situation": "A configuration file is cluttered with comments.",
+          "decision": "Use grep -v '^#' FILE."
+        }
+      ],
+      "exampleCountRationale": "Starter lesson; the examples cover case, recursion, line numbers, counting and inversion."
+    },
+    {
+      "id": "linux.tail",
+      "name": "tail",
+      "summary": "Print the last part of files.",
+      "synopsis": "tail [OPTION...] [FILE...]",
+      "defaultBehavior": "tail prints the last 10 lines of each file.",
+      "description": "Use tail to read the newest entries of a log file and to follow it while a problem is reproduced. For systemd services, journalctl -u -f serves the same purpose.",
+      "platform": "Linux",
+      "version": "GNU coreutils 9.7",
+      "flags": [
+        {
+          "id": "lines",
+          "forms": [
+            "-n",
+            "--lines"
+          ],
+          "purpose": "Print the last N lines.",
+          "defaultBehavior": "The last 10 lines are printed.",
+          "whenToUse": "When more or fewer than 10 lines are needed.",
+          "examples": [
+            "tail -n 50 /var/log/syslog"
+          ],
+          "interactions": [],
+          "constraints": [],
+          "argumentId": "count"
+        },
+        {
+          "id": "follow",
+          "forms": [
+            "-f",
+            "--follow"
+          ],
+          "purpose": "Keep printing lines as they are appended.",
+          "defaultBehavior": "tail exits after printing.",
+          "whenToUse": "While reproducing a problem.",
+          "examples": [
+            "tail -f /var/log/syslog"
+          ],
+          "interactions": [],
+          "constraints": []
+        },
+        {
+          "id": "follow-name",
+          "forms": [
+            "-F"
+          ],
+          "purpose": "Follow the file by name and reopen it after rotation.",
+          "defaultBehavior": "tail -f keeps reading the original file.",
+          "whenToUse": "For logs that rotate while being followed.",
+          "examples": [
+            "tail -F /var/log/syslog"
+          ],
+          "interactions": [],
+          "constraints": []
+        }
+      ],
+      "arguments": [
+        {
+          "id": "count",
+          "syntax": "N",
+          "format": "A number of lines.",
+          "acceptedValues": [],
+          "required": false,
+          "examples": [
+            "50"
+          ]
+        },
+        {
+          "id": "file",
+          "syntax": "FILE",
+          "format": "The file to read.",
+          "acceptedValues": [],
+          "required": false,
+          "examples": [
+            "/var/log/syslog"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "id": "default",
+          "title": "Show the last 10 lines",
+          "scenario": "The newest log entries must be read.",
+          "command": "tail /var/log/syslog",
+          "tokens": [
+            {
+              "type": "argument",
+              "id": "file",
+              "token": "/var/log/syslog",
+              "explanation": "The log file."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "Nov 30 10:58:01 web1 CRON[5120]: (root) CMD (run-parts /etc/cron.hourly)"
+          },
+          "interpretation": "The newest entries appear at the end; the last line is the most recent event.",
+          "difficulty": "foundation",
+          "risks": []
+        },
+        {
+          "id": "lines",
+          "title": "Show the last 50 lines",
+          "scenario": "Ten lines are not enough context.",
+          "command": "tail -n 50 /var/log/syslog",
+          "tokens": [
+            {
+              "type": "flag",
+              "id": "lines",
+              "token": "-n",
+              "explanation": "Sets the line count."
+            },
+            {
+              "type": "argument",
+              "id": "count",
+              "token": "50",
+              "explanation": "Fifty lines."
+            },
+            {
+              "type": "argument",
+              "id": "file",
+              "token": "/var/log/syslog",
+              "explanation": "The log file."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "Nov 30 10:58:01 web1 CRON[5120]: (root) CMD (run-parts /etc/cron.hourly)"
+          },
+          "interpretation": "More history is visible, so the events before the newest entry can be compared.",
+          "difficulty": "intermediate",
+          "risks": []
+        },
+        {
+          "id": "follow",
+          "title": "Follow a log",
+          "scenario": "A request is reproduced and the new log lines must appear.",
+          "command": "tail -f /var/log/syslog",
+          "tokens": [
+            {
+              "type": "flag",
+              "id": "follow",
+              "token": "-f",
+              "explanation": "Keeps printing new lines until Ctrl+C."
+            },
+            {
+              "type": "argument",
+              "id": "file",
+              "token": "/var/log/syslog",
+              "explanation": "The log file."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "Nov 30 11:02:41 web1 kernel: [UFW BLOCK] IN=eth0 SRC=203.0.113.7 DST=192.168.1.20 PROTO=TCP DPT=443"
+          },
+          "interpretation": "A new firewall line appears as the request is made, which shows the firewall blocks port 443.",
+          "difficulty": "advanced",
+          "risks": []
+        }
+      ],
+      "pitfalls": [
+        "tail -f stops following when the log is rotated; use -F for rotating logs.",
+        "Press Ctrl+C to stop following; the command does not end by itself.",
+        "For systemd services, the journal may hold messages that are not written to any file; use journalctl -u."
+      ],
+      "conceptIds": [],
+      "sourceIds": [
+        "linux.tail-manual"
+      ],
+      "useCases": [
+        {
+          "situation": "The newest log entries are needed.",
+          "decision": "Use tail -n N FILE."
+        },
+        {
+          "situation": "A problem must be reproduced.",
+          "decision": "Use tail -f FILE and repeat the action."
+        },
+        {
+          "situation": "The log rotates often.",
+          "decision": "Use tail -F FILE."
+        }
+      ],
+      "exampleCountRationale": "Starter lesson; the examples cover the default, a line count and following."
     }
   ],
   "exercises": [
@@ -3731,6 +4558,192 @@
         ],
         "normalization": "trim"
       }
+    },
+    {
+      "difficulty": "foundation",
+      "learningIds": [
+        "linux.files-search"
+      ],
+      "executionMode": "simulated",
+      "hints": [],
+      "id": "linux.practice-find-name",
+      "type": "guided-typing",
+      "prompt": "Practice finding files by name by entering find /var/log -name \"*.log\".",
+      "competencyIds": [
+        "linux.find-files"
+      ],
+      "explanation": "The path comes first, then the -name test with a quoted pattern.",
+      "answer": {
+        "canonical": "find /var/log -name \"*.log\"",
+        "alternatives": [
+          "find /var/log -name '*.log'"
+        ],
+        "normalization": "trim"
+      }
+    },
+    {
+      "difficulty": "intermediate",
+      "learningIds": [
+        "linux.files-search"
+      ],
+      "executionMode": "simulated",
+      "hints": [],
+      "id": "linux.correct-find-order",
+      "type": "command-correction",
+      "prompt": "Correct the command so that it lists the .log files under /var/log: find -name \"*.log\" /var/log",
+      "competencyIds": [
+        "linux.find-files"
+      ],
+      "explanation": "find expects the starting path before the expression; otherwise it reports that paths must precede the expression.",
+      "answer": {
+        "canonical": "find /var/log -name \"*.log\"",
+        "alternatives": [
+          "find /var/log -name '*.log'",
+          "find /var/log -type f -name \"*.log\"",
+          "find /var/log -type f -name '*.log'"
+        ],
+        "normalization": "trim"
+      }
+    },
+    {
+      "difficulty": "intermediate",
+      "learningIds": [
+        "linux.files-search"
+      ],
+      "executionMode": "simulated",
+      "hints": [],
+      "id": "linux.fill-find-size",
+      "type": "fill-argument",
+      "prompt": "Complete this template by supplying only the size test value: find / -size ____. List files larger than 100 MiB.",
+      "competencyIds": [
+        "linux.find-files"
+      ],
+      "explanation": "The + prefix means larger than; M is the MiB unit.",
+      "answer": {
+        "canonical": "+100M",
+        "alternatives": [],
+        "normalization": "trim"
+      }
+    },
+    {
+      "difficulty": "foundation",
+      "learningIds": [
+        "linux.files-search"
+      ],
+      "executionMode": "simulated",
+      "hints": [],
+      "id": "linux.practice-grep-ignore-case",
+      "type": "guided-typing",
+      "prompt": "Practice a case-insensitive search by entering grep -i error app.log.",
+      "competencyIds": [
+        "linux.search-text"
+      ],
+      "explanation": "The -i option makes ERROR, Error and error match.",
+      "answer": {
+        "canonical": "grep -i error app.log",
+        "alternatives": [
+          "grep --ignore-case error app.log"
+        ],
+        "normalization": "trim"
+      }
+    },
+    {
+      "difficulty": "intermediate",
+      "learningIds": [
+        "linux.files-search"
+      ],
+      "executionMode": "simulated",
+      "hints": [],
+      "id": "linux.recall-grep-recursive",
+      "type": "command-recall",
+      "prompt": "Using grep, find every line that contains timeout in any file under /etc/nginx and show its line number.",
+      "competencyIds": [
+        "linux.search-text"
+      ],
+      "explanation": "-r searches the directory tree and -n prefixes each match with its line number.",
+      "answer": {
+        "canonical": "grep -rn timeout /etc/nginx",
+        "alternatives": [
+          "grep -nr timeout /etc/nginx",
+          "grep -r -n timeout /etc/nginx",
+          "grep -n -r timeout /etc/nginx",
+          "grep -Rn timeout /etc/nginx",
+          "grep -nR timeout /etc/nginx",
+          "grep --recursive --line-number timeout /etc/nginx",
+          "grep --line-number --recursive timeout /etc/nginx"
+        ],
+        "normalization": "trim"
+      }
+    },
+    {
+      "difficulty": "intermediate",
+      "learningIds": [
+        "linux.files-search"
+      ],
+      "executionMode": "simulated",
+      "hints": [],
+      "id": "linux.recall-grep-invert-flag",
+      "type": "flag-recall",
+      "prompt": "Complete the command so that it prints the lines that do not start with #: grep ____ '^#' nginx.conf",
+      "competencyIds": [
+        "linux.search-text"
+      ],
+      "explanation": "-v inverts the match and prints the non-matching lines.",
+      "answer": {
+        "canonical": "-v",
+        "alternatives": [
+          "--invert-match"
+        ],
+        "normalization": "trim"
+      }
+    },
+    {
+      "difficulty": "foundation",
+      "learningIds": [
+        "linux.files-search"
+      ],
+      "executionMode": "simulated",
+      "hints": [],
+      "id": "linux.recall-tail-lines",
+      "type": "command-recall",
+      "prompt": "Using tail, print the last 50 lines of /var/log/syslog.",
+      "competencyIds": [
+        "linux.follow-file"
+      ],
+      "explanation": "-n sets the number of lines; tail prints 10 by default.",
+      "answer": {
+        "canonical": "tail -n 50 /var/log/syslog",
+        "alternatives": [
+          "tail -50 /var/log/syslog",
+          "tail --lines=50 /var/log/syslog",
+          "tail --lines 50 /var/log/syslog",
+          "tail -n50 /var/log/syslog"
+        ],
+        "normalization": "trim"
+      }
+    },
+    {
+      "difficulty": "foundation",
+      "learningIds": [
+        "linux.files-search"
+      ],
+      "executionMode": "simulated",
+      "hints": [],
+      "id": "linux.recall-tail-follow",
+      "type": "command-recall",
+      "prompt": "Using tail, keep printing new lines of /var/log/syslog as they are written.",
+      "competencyIds": [
+        "linux.follow-file"
+      ],
+      "explanation": "-f follows the file; -F also reopens it after rotation.",
+      "answer": {
+        "canonical": "tail -f /var/log/syslog",
+        "alternatives": [
+          "tail -F /var/log/syslog",
+          "tail --follow /var/log/syslog"
+        ],
+        "normalization": "trim"
+      }
     }
   ],
   "procedures": [
@@ -4344,6 +5357,140 @@
         {
           "type": "practice",
           "exerciseId": "linux.fill-journal-priority"
+        }
+      ]
+    },
+    {
+      "id": "linux.files-search",
+      "title": "Files and search",
+      "moduleId": "linux.system",
+      "position": 1,
+      "difficulty": "foundation",
+      "estimatedMinutes": 15,
+      "objectives": [
+        "Locate files by name, age and size.",
+        "Search file contents for a pattern.",
+        "Read and follow the end of a log file."
+      ],
+      "prerequisiteIds": [],
+      "competencyIds": [
+        "linux.find-files",
+        "linux.search-text",
+        "linux.follow-file"
+      ],
+      "conceptIds": [
+        "linux.find-vs-grep"
+      ],
+      "commandIds": [
+        "linux.find",
+        "linux.grep",
+        "linux.tail"
+      ],
+      "exerciseIds": [
+        "linux.practice-find-name",
+        "linux.correct-find-order",
+        "linux.fill-find-size",
+        "linux.practice-grep-ignore-case",
+        "linux.recall-grep-recursive",
+        "linux.recall-grep-invert-flag",
+        "linux.recall-tail-lines",
+        "linux.recall-tail-follow"
+      ],
+      "sections": [
+        {
+          "type": "text",
+          "text": "Use find when the file is unknown, grep when the text is unknown, and tail when only the newest lines matter. Terminal results in this lesson are simulated excerpts."
+        },
+        {
+          "type": "concept",
+          "conceptId": "linux.find-vs-grep"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.find",
+          "exampleId": "name"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.practice-find-name"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.find",
+          "exampleId": "type-name"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.correct-find-order"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.find",
+          "exampleId": "recent"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.find",
+          "exampleId": "large"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.fill-find-size"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.grep",
+          "exampleId": "ignore-case"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.practice-grep-ignore-case"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.grep",
+          "exampleId": "count"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.grep",
+          "exampleId": "recursive"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.recall-grep-recursive"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.grep",
+          "exampleId": "invert"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.recall-grep-invert-flag"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.tail",
+          "exampleId": "default"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.tail",
+          "exampleId": "lines"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.recall-tail-lines"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.tail",
+          "exampleId": "follow"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.recall-tail-follow"
         }
       ]
     }
