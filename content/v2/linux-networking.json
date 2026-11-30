@@ -32,7 +32,8 @@
       "description": "Inspect services, logs, files, disk space and memory on a Linux host.",
       "lessonIds": [
         "linux.services-logs",
-        "linux.files-search"
+        "linux.files-search",
+        "linux.disk-memory"
       ]
     }
   ],
@@ -132,6 +133,24 @@
       "id": "linux.follow-file",
       "title": "Read the end of a file",
       "outcome": "Print the last lines of a log file and follow new lines as they are written.",
+      "prerequisiteIds": []
+    },
+    {
+      "id": "linux.check-filesystem-space",
+      "title": "Check file system space",
+      "outcome": "Determine which mounted file system is full, by space or by inodes.",
+      "prerequisiteIds": []
+    },
+    {
+      "id": "linux.find-large-directories",
+      "title": "Find large directories",
+      "outcome": "Measure directory sizes and rank them to locate what consumes space.",
+      "prerequisiteIds": []
+    },
+    {
+      "id": "linux.read-memory",
+      "title": "Read memory usage",
+      "outcome": "Read the memory available to applications and the use of swap.",
       "prerequisiteIds": []
     }
   ],
@@ -276,6 +295,33 @@
         "linux.find-manual",
         "linux.grep-manual"
       ]
+    },
+    {
+      "id": "linux.df-vs-du",
+      "title": "df versus du",
+      "explanation": "df reports space per mounted file system, as the kernel sees it. du adds up the sizes of files under a directory. Use df to learn which file system is full, then du to learn which directory fills it.",
+      "example": "df -h shows / at 96%; du -sh /var/* | sort -h then shows that /var/log holds most of it.",
+      "misconceptions": [
+        "A deleted file that a process still holds open is counted by df but not by du.",
+        "A file system can be full of inodes while df -h still shows free space; check df -i."
+      ],
+      "sourceIds": [
+        "linux.df-manual",
+        "linux.du-manual"
+      ]
+    },
+    {
+      "id": "linux.available-memory",
+      "title": "Available memory",
+      "explanation": "Linux uses idle memory as page cache, so the free column is usually small. The available column estimates how much memory new applications can use without swapping, including reclaimable cache. Read available, not free.",
+      "example": "free -h showing 3.3Gi free and 12Gi available means about 12 GiB can still be used.",
+      "misconceptions": [
+        "A small free value does not mean the host is out of memory.",
+        "Heavy swap use with low available memory indicates real memory pressure."
+      ],
+      "sourceIds": [
+        "linux.free-manual"
+      ]
     }
   ],
   "sources": [
@@ -372,6 +418,30 @@
       "title": "GNU coreutils tail invocation",
       "url": "https://www.gnu.org/software/coreutils/manual/html_node/tail-invocation.html",
       "version": "GNU coreutils 9.7",
+      "platform": "Linux",
+      "verifiedOn": "2026-11-30"
+    },
+    {
+      "id": "linux.df-manual",
+      "title": "GNU coreutils df invocation",
+      "url": "https://www.gnu.org/software/coreutils/manual/html_node/df-invocation.html",
+      "version": "GNU coreutils 9.7",
+      "platform": "Linux",
+      "verifiedOn": "2026-11-30"
+    },
+    {
+      "id": "linux.du-manual",
+      "title": "GNU coreutils du invocation",
+      "url": "https://www.gnu.org/software/coreutils/manual/html_node/du-invocation.html",
+      "version": "GNU coreutils 9.7",
+      "platform": "Linux",
+      "verifiedOn": "2026-11-30"
+    },
+    {
+      "id": "linux.free-manual",
+      "title": "procps-ng free(1)",
+      "url": "https://gitlab.com/procps-ng/procps/-/blob/v4.0.4/man/free.1",
+      "version": "procps-ng 4.0.4",
       "platform": "Linux",
       "verifiedOn": "2026-11-30"
     }
@@ -3691,6 +3761,554 @@
         }
       ],
       "exampleCountRationale": "Starter lesson; the examples cover the default, a line count and following."
+    },
+    {
+      "id": "linux.df",
+      "name": "df",
+      "summary": "Report file system space usage.",
+      "synopsis": "df [OPTION...] [FILE...]",
+      "defaultBehavior": "Without options, df lists every mounted file system with sizes in 1K blocks.",
+      "description": "Use df first when a disk is reported full: it shows which mounted file system is out of space or inodes. Give a path to see only the file system that holds it.",
+      "platform": "Linux",
+      "version": "GNU coreutils 9.7",
+      "flags": [
+        {
+          "id": "human",
+          "forms": [
+            "-h",
+            "--human-readable"
+          ],
+          "purpose": "Print sizes in powers of 1024 with unit suffixes.",
+          "defaultBehavior": "Sizes are printed in 1K blocks.",
+          "whenToUse": "Whenever a person reads the output.",
+          "examples": [
+            "df -h"
+          ],
+          "interactions": [],
+          "constraints": []
+        },
+        {
+          "id": "inodes",
+          "forms": [
+            "-i",
+            "--inodes"
+          ],
+          "purpose": "Report inode usage instead of blocks.",
+          "defaultBehavior": "Block usage is reported.",
+          "whenToUse": "When writes fail although space remains.",
+          "examples": [
+            "df -i"
+          ],
+          "interactions": [],
+          "constraints": []
+        }
+      ],
+      "arguments": [
+        {
+          "id": "file",
+          "syntax": "FILE",
+          "format": "A path; df reports only the file system that contains it.",
+          "acceptedValues": [],
+          "required": false,
+          "examples": [
+            "/var"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "id": "human",
+          "title": "Show every file system",
+          "scenario": "A host reports that its disk is full.",
+          "command": "df -h",
+          "tokens": [
+            {
+              "type": "flag",
+              "id": "human",
+              "token": "-h",
+              "explanation": "Prints readable sizes."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "Filesystem      Size  Used Avail Use% Mounted on\n/dev/sda1        40G   38G  1.9G  96% /\n/dev/sdb1       200G   61G  139G  31% /data"
+          },
+          "interpretation": "The root file system is 96% used with 1.9G left, while /data has room; the problem is on /.",
+          "difficulty": "foundation",
+          "risks": []
+        },
+        {
+          "id": "path",
+          "title": "Show the file system of a path",
+          "scenario": "It is unclear which file system holds /var.",
+          "command": "df -h /var",
+          "tokens": [
+            {
+              "type": "flag",
+              "id": "human",
+              "token": "-h",
+              "explanation": "Prints readable sizes."
+            },
+            {
+              "type": "argument",
+              "id": "file",
+              "token": "/var",
+              "explanation": "The path to locate."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "Filesystem      Size  Used Avail Use% Mounted on\n/dev/sda1        40G   38G  1.9G  96% /"
+          },
+          "interpretation": "/var is on the root file system, so growth in /var consumes the space of /.",
+          "difficulty": "intermediate",
+          "risks": []
+        },
+        {
+          "id": "inodes",
+          "title": "Check inode usage",
+          "scenario": "Writes fail with No space left on device although df -h shows space.",
+          "command": "df -i",
+          "tokens": [
+            {
+              "type": "flag",
+              "id": "inodes",
+              "token": "-i",
+              "explanation": "Reports inodes."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "Filesystem      Inodes   IUsed IFree IUse% Mounted on\n/dev/sda1      2621440 2621440     0  100% /"
+          },
+          "interpretation": "Every inode is used, typically by many small files; space alone does not explain the failure.",
+          "difficulty": "advanced",
+          "risks": []
+        }
+      ],
+      "pitfalls": [
+        "Sizes from df and du may differ when a deleted file is still open.",
+        "Without -h the numbers are 1K blocks, not bytes.",
+        "Network and temporary file systems are listed too; give a path to focus on one."
+      ],
+      "conceptIds": [
+        "linux.df-vs-du"
+      ],
+      "sourceIds": [
+        "linux.df-manual"
+      ],
+      "useCases": [
+        {
+          "situation": "A disk is reported full.",
+          "decision": "Run df -h to find the file system above 90%."
+        },
+        {
+          "situation": "Writes fail although space remains.",
+          "decision": "Run df -i to check inodes."
+        },
+        {
+          "situation": "The file system of a directory is unknown.",
+          "decision": "Run df -h PATH."
+        }
+      ],
+      "exampleCountRationale": "Starter lesson; the examples cover readable sizes, a single path and inodes."
+    },
+    {
+      "id": "linux.du",
+      "name": "du",
+      "summary": "Estimate file and directory space usage.",
+      "synopsis": "du [OPTION...] [FILE...]",
+      "defaultBehavior": "Without options, du prints the size of every subdirectory, recursively, in 1K blocks.",
+      "description": "Use du after df has identified the full file system: summarize each directory, sort the results and descend into the largest one.",
+      "platform": "Linux",
+      "version": "GNU coreutils 9.7",
+      "flags": [
+        {
+          "id": "summarize",
+          "forms": [
+            "-s",
+            "--summarize"
+          ],
+          "purpose": "Print only a total for each argument.",
+          "defaultBehavior": "Every subdirectory is printed.",
+          "whenToUse": "To compare a few directories.",
+          "examples": [
+            "du -sh /var/log"
+          ],
+          "interactions": [],
+          "constraints": []
+        },
+        {
+          "id": "human",
+          "forms": [
+            "-h",
+            "--human-readable"
+          ],
+          "purpose": "Print sizes with unit suffixes.",
+          "defaultBehavior": "Sizes are printed in 1K blocks.",
+          "whenToUse": "Whenever a person reads the output.",
+          "examples": [
+            "du -sh /var/log"
+          ],
+          "interactions": [],
+          "constraints": []
+        },
+        {
+          "id": "max-depth",
+          "forms": [
+            "-d",
+            "--max-depth"
+          ],
+          "purpose": "Limit the depth of the printed directories.",
+          "defaultBehavior": "Every level is printed.",
+          "whenToUse": "For an overview of one level.",
+          "examples": [
+            "du -h --max-depth=1 /var"
+          ],
+          "interactions": [],
+          "constraints": [],
+          "argumentId": "depth"
+        }
+      ],
+      "arguments": [
+        {
+          "id": "file",
+          "syntax": "FILE",
+          "format": "A file or directory; a shell wildcard expands to several.",
+          "acceptedValues": [],
+          "required": false,
+          "examples": [
+            "/var/log",
+            "/var/*"
+          ]
+        },
+        {
+          "id": "depth",
+          "syntax": "N",
+          "format": "The number of directory levels.",
+          "acceptedValues": [],
+          "required": false,
+          "examples": [
+            "1"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "id": "summary",
+          "title": "Size of one directory",
+          "scenario": "The size of the log directory must be known.",
+          "command": "du -sh /var/log",
+          "tokens": [
+            {
+              "type": "flag",
+              "id": "summarize",
+              "token": "-s",
+              "explanation": "Prints one total."
+            },
+            {
+              "type": "flag",
+              "id": "human",
+              "token": "-h",
+              "explanation": "Readable sizes."
+            },
+            {
+              "type": "argument",
+              "id": "file",
+              "token": "/var/log",
+              "explanation": "The directory to measure."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "24G\t/var/log"
+          },
+          "interpretation": "/var/log holds 24G, most of the 38G used on /.",
+          "difficulty": "foundation",
+          "risks": []
+        },
+        {
+          "id": "depth",
+          "title": "One level of subdirectories",
+          "scenario": "The subdirectory that grew must be found.",
+          "command": "du -h --max-depth=1 /var",
+          "tokens": [
+            {
+              "type": "flag",
+              "id": "human",
+              "token": "-h",
+              "explanation": "Readable sizes."
+            },
+            {
+              "type": "flag",
+              "id": "max-depth",
+              "token": "--max-depth=1",
+              "explanation": "Prints one level below /var."
+            },
+            {
+              "type": "argument",
+              "id": "file",
+              "token": "/var",
+              "explanation": "The directory to measure."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "1.2G\t/var/lib\n24G\t/var/log\n26G\t/var"
+          },
+          "interpretation": "/var/log is the largest child of /var and the next place to look.",
+          "difficulty": "intermediate",
+          "risks": []
+        },
+        {
+          "id": "ranked",
+          "title": "Rank directories by size",
+          "scenario": "Several directories must be compared at once.",
+          "command": "du -sh /var/* | sort -h",
+          "tokens": [
+            {
+              "type": "flag",
+              "id": "summarize",
+              "token": "-s",
+              "explanation": "One total per argument."
+            },
+            {
+              "type": "flag",
+              "id": "human",
+              "token": "-h",
+              "explanation": "Readable sizes."
+            },
+            {
+              "type": "argument",
+              "id": "file",
+              "token": "/var/*",
+              "explanation": "Every entry in /var, expanded by the shell."
+            },
+            {
+              "type": "literal",
+              "token": "|",
+              "explanation": "Passes the output to the next command."
+            },
+            {
+              "type": "literal",
+              "token": "sort",
+              "explanation": "Orders the lines."
+            },
+            {
+              "type": "literal",
+              "token": "-h",
+              "explanation": "Makes sort compare readable sizes such as 2G and 900M."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "820M\t/var/cache\n1.2G\t/var/lib\n24G\t/var/log"
+          },
+          "interpretation": "The largest directory is printed last, so /var/log is the cleanup target.",
+          "difficulty": "advanced",
+          "risks": []
+        }
+      ],
+      "pitfalls": [
+        "Without -s, du prints every subdirectory and the output becomes long.",
+        "Use sort -h, not sort -n, to order sizes such as 900M and 2G correctly.",
+        "du follows the directory across file systems; add -x to stay on one."
+      ],
+      "conceptIds": [
+        "linux.df-vs-du"
+      ],
+      "sourceIds": [
+        "linux.du-manual"
+      ],
+      "useCases": [
+        {
+          "situation": "df shows a full file system.",
+          "decision": "Run du -sh DIR/* | sort -h on its mount point."
+        },
+        {
+          "situation": "One directory must be measured.",
+          "decision": "Run du -sh DIR."
+        },
+        {
+          "situation": "A tree must be explored one level at a time.",
+          "decision": "Run du -h --max-depth=1 DIR."
+        }
+      ],
+      "exampleCountRationale": "Starter lesson; the examples cover a summary, one level and a ranked listing."
+    },
+    {
+      "id": "linux.free",
+      "name": "free",
+      "summary": "Display the amount of free and used memory.",
+      "synopsis": "free [OPTION...]",
+      "defaultBehavior": "Without options, free prints memory and swap in kibibytes once.",
+      "description": "Use free to judge memory pressure: read the available column and the use of swap, not the free column.",
+      "platform": "Linux",
+      "version": "procps-ng 4.0.4",
+      "flags": [
+        {
+          "id": "human",
+          "forms": [
+            "-h",
+            "--human"
+          ],
+          "purpose": "Print sizes with unit suffixes.",
+          "defaultBehavior": "Sizes are printed in kibibytes.",
+          "whenToUse": "Whenever a person reads the output.",
+          "examples": [
+            "free -h"
+          ],
+          "interactions": [],
+          "constraints": []
+        },
+        {
+          "id": "seconds",
+          "forms": [
+            "-s",
+            "--seconds"
+          ],
+          "purpose": "Repeat the report every N seconds.",
+          "defaultBehavior": "free prints once.",
+          "whenToUse": "To watch memory while a workload runs.",
+          "examples": [
+            "free -h -s 2"
+          ],
+          "interactions": [],
+          "constraints": [],
+          "argumentId": "interval"
+        },
+        {
+          "id": "mebi",
+          "forms": [
+            "-m",
+            "--mebi"
+          ],
+          "purpose": "Print sizes in mebibytes.",
+          "defaultBehavior": "Sizes are printed in kibibytes.",
+          "whenToUse": "When exact numbers are compared.",
+          "examples": [
+            "free -m"
+          ],
+          "interactions": [],
+          "constraints": []
+        }
+      ],
+      "arguments": [
+        {
+          "id": "interval",
+          "syntax": "N",
+          "format": "The delay between reports.",
+          "acceptedValues": [],
+          "required": false,
+          "examples": [
+            "2"
+          ],
+          "units": "seconds"
+        }
+      ],
+      "examples": [
+        {
+          "id": "human",
+          "title": "Show memory usage",
+          "scenario": "An application is reported slow and memory pressure is suspected.",
+          "command": "free -h",
+          "tokens": [
+            {
+              "type": "flag",
+              "id": "human",
+              "token": "-h",
+              "explanation": "Readable sizes."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "               total        used        free      shared  buff/cache   available\nMem:            15Gi       9.8Gi       410Mi       312Mi       5.6Gi       5.2Gi\nSwap:          2.0Gi       1.1Gi       0.9Gi"
+          },
+          "interpretation": "410Mi is free but 5.2Gi is available, because page cache can be reclaimed; 1.1Gi of swap is in use.",
+          "difficulty": "foundation",
+          "risks": []
+        },
+        {
+          "id": "mebi",
+          "title": "Show exact mebibytes",
+          "scenario": "Values must be compared precisely between two hosts.",
+          "command": "free -m",
+          "tokens": [
+            {
+              "type": "flag",
+              "id": "mebi",
+              "token": "-m",
+              "explanation": "Mebibyte units."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "               total        used        free      shared  buff/cache   available\nMem:           15872       10035         410         312        5734        5324"
+          },
+          "interpretation": "The same figures in MiB: about 5324 MiB remain available to applications.",
+          "difficulty": "intermediate",
+          "risks": []
+        },
+        {
+          "id": "repeat",
+          "title": "Watch memory over time",
+          "scenario": "Memory must be observed while a job runs.",
+          "command": "free -h -s 2",
+          "tokens": [
+            {
+              "type": "flag",
+              "id": "human",
+              "token": "-h",
+              "explanation": "Readable sizes."
+            },
+            {
+              "type": "flag",
+              "id": "seconds",
+              "token": "-s",
+              "explanation": "Repeats the report."
+            },
+            {
+              "type": "argument",
+              "id": "interval",
+              "token": "2",
+              "explanation": "Every 2 seconds until Ctrl+C."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "               total        used        free      shared  buff/cache   available\nMem:            15Gi       9.8Gi       410Mi       312Mi       5.6Gi       5.2Gi\nSwap:          2.0Gi       1.1Gi       0.9Gi"
+          },
+          "interpretation": "Successive reports show whether available memory keeps falling while the job runs.",
+          "difficulty": "advanced",
+          "risks": []
+        }
+      ],
+      "pitfalls": [
+        "The free column is small on a healthy host; read available.",
+        "buff/cache is reclaimable memory, not memory lost to applications.",
+        "free -s keeps running until Ctrl+C."
+      ],
+      "conceptIds": [
+        "linux.available-memory"
+      ],
+      "sourceIds": [
+        "linux.free-manual"
+      ],
+      "useCases": [
+        {
+          "situation": "A host seems slow.",
+          "decision": "Run free -h and read available and Swap used."
+        },
+        {
+          "situation": "Memory must be watched during a job.",
+          "decision": "Run free -h -s 2."
+        },
+        {
+          "situation": "Two hosts must be compared exactly.",
+          "decision": "Run free -m."
+        }
+      ],
+      "exampleCountRationale": "Starter lesson; the examples cover readable, exact and repeated reports."
     }
   ],
   "exercises": [
@@ -4744,6 +5362,206 @@
         ],
         "normalization": "trim"
       }
+    },
+    {
+      "difficulty": "foundation",
+      "learningIds": [
+        "linux.disk-memory"
+      ],
+      "executionMode": "simulated",
+      "hints": [],
+      "id": "linux.practice-df-human",
+      "type": "guided-typing",
+      "prompt": "Practice reading file system usage by entering df -h.",
+      "competencyIds": [
+        "linux.check-filesystem-space"
+      ],
+      "explanation": "df lists each mounted file system; -h prints readable sizes.",
+      "answer": {
+        "canonical": "df -h",
+        "alternatives": [
+          "df --human-readable"
+        ],
+        "normalization": "trim"
+      }
+    },
+    {
+      "difficulty": "intermediate",
+      "learningIds": [
+        "linux.disk-memory"
+      ],
+      "executionMode": "simulated",
+      "hints": [],
+      "id": "linux.recall-df-inodes",
+      "type": "flag-recall",
+      "prompt": "Complete the command so that it reports inode usage instead of space: df ____",
+      "competencyIds": [
+        "linux.check-filesystem-space"
+      ],
+      "explanation": "-i reports inodes, which explains write failures on file systems that still have free space.",
+      "answer": {
+        "canonical": "-i",
+        "alternatives": [
+          "--inodes"
+        ],
+        "normalization": "trim"
+      }
+    },
+    {
+      "difficulty": "intermediate",
+      "learningIds": [
+        "linux.disk-memory"
+      ],
+      "executionMode": "simulated",
+      "hints": [],
+      "id": "linux.recall-du-summary",
+      "type": "command-recall",
+      "prompt": "Using du, print one readable total for every entry in /var. Use the shell wildcard /var/*.",
+      "competencyIds": [
+        "linux.find-large-directories"
+      ],
+      "explanation": "-s prints one total per argument and -h prints readable sizes; the shell expands /var/* into every entry.",
+      "answer": {
+        "canonical": "du -sh /var/*",
+        "alternatives": [
+          "du -hs /var/*",
+          "du -s -h /var/*",
+          "du -h -s /var/*",
+          "du --summarize --human-readable /var/*"
+        ],
+        "normalization": "trim"
+      }
+    },
+    {
+      "difficulty": "advanced",
+      "learningIds": [
+        "linux.disk-memory"
+      ],
+      "executionMode": "simulated",
+      "hints": [],
+      "id": "linux.fill-du-sort",
+      "type": "fill-argument",
+      "prompt": "Complete this template by supplying only the sort option: du -sh /var/* | sort ____. Order readable sizes such as 900M and 2G correctly.",
+      "competencyIds": [
+        "linux.find-large-directories"
+      ],
+      "explanation": "sort -h compares unit suffixes; sort -n would place 900M after 2G.",
+      "answer": {
+        "canonical": "-h",
+        "alternatives": [
+          "--human-numeric-sort"
+        ],
+        "normalization": "trim"
+      }
+    },
+    {
+      "difficulty": "intermediate",
+      "learningIds": [
+        "linux.disk-memory"
+      ],
+      "executionMode": "simulated",
+      "hints": [],
+      "id": "linux.correct-du-depth",
+      "type": "command-correction",
+      "prompt": "Correct the command so that it prints only the first level of subdirectories of /var: du -h /var",
+      "competencyIds": [
+        "linux.find-large-directories"
+      ],
+      "explanation": "Without a depth limit, du prints every nested directory; --max-depth=1 keeps one level.",
+      "answer": {
+        "canonical": "du -h --max-depth=1 /var",
+        "alternatives": [
+          "du -h -d 1 /var",
+          "du -hd 1 /var",
+          "du -h -d1 /var",
+          "du --max-depth=1 -h /var",
+          "du -d 1 -h /var"
+        ],
+        "normalization": "trim"
+      }
+    },
+    {
+      "difficulty": "foundation",
+      "learningIds": [
+        "linux.disk-memory"
+      ],
+      "executionMode": "simulated",
+      "hints": [],
+      "id": "linux.recall-free-human",
+      "type": "command-recall",
+      "prompt": "Using free, show memory and swap usage with readable units.",
+      "competencyIds": [
+        "linux.read-memory"
+      ],
+      "explanation": "-h prints sizes such as 5.2Gi instead of kibibytes.",
+      "answer": {
+        "canonical": "free -h",
+        "alternatives": [
+          "free --human"
+        ],
+        "normalization": "trim"
+      }
+    },
+    {
+      "difficulty": "intermediate",
+      "learningIds": [
+        "linux.disk-memory"
+      ],
+      "executionMode": "simulated",
+      "hints": [],
+      "id": "linux.interpret-free-available",
+      "type": "output-interpretation",
+      "prompt": "How much memory can new applications still use without swapping?",
+      "competencyIds": [
+        "linux.read-memory"
+      ],
+      "explanation": "available estimates usable memory including reclaimable cache; the free column excludes the cache and understates it.",
+      "answer": {
+        "kind": "choice",
+        "options": [
+          {
+            "id": "free",
+            "text": "About 410Mi, from the free column"
+          },
+          {
+            "id": "available",
+            "text": "About 5.2Gi, from the available column"
+          },
+          {
+            "id": "cache",
+            "text": "About 5.6Gi, from the buff/cache column"
+          },
+          {
+            "id": "swap",
+            "text": "About 0.9Gi, from the free swap"
+          }
+        ],
+        "correctOptionId": "available"
+      },
+      "observation": "Simulated output from free -h\n               total        used        free      shared  buff/cache   available\nMem:            15Gi       9.8Gi       410Mi       312Mi       5.6Gi       5.2Gi\nSwap:          2.0Gi       1.1Gi       0.9Gi"
+    },
+    {
+      "difficulty": "foundation",
+      "learningIds": [
+        "linux.disk-memory"
+      ],
+      "executionMode": "simulated",
+      "hints": [],
+      "id": "linux.practice-du-summary",
+      "type": "guided-typing",
+      "prompt": "Practice measuring one directory by entering du -sh /var/log.",
+      "competencyIds": [
+        "linux.find-large-directories"
+      ],
+      "explanation": "-s prints a single total and -h makes it readable.",
+      "answer": {
+        "canonical": "du -sh /var/log",
+        "alternatives": [
+          "du -hs /var/log",
+          "du -s -h /var/log"
+        ],
+        "normalization": "trim"
+      }
     }
   ],
   "procedures": [
@@ -5491,6 +6309,135 @@
         {
           "type": "practice",
           "exerciseId": "linux.recall-tail-follow"
+        }
+      ]
+    },
+    {
+      "id": "linux.disk-memory",
+      "title": "Disk and memory",
+      "moduleId": "linux.system",
+      "position": 2,
+      "difficulty": "foundation",
+      "estimatedMinutes": 15,
+      "objectives": [
+        "Identify the full file system, by space or inodes.",
+        "Locate the directory that consumes the space.",
+        "Read the memory available to applications."
+      ],
+      "prerequisiteIds": [],
+      "competencyIds": [
+        "linux.check-filesystem-space",
+        "linux.find-large-directories",
+        "linux.read-memory"
+      ],
+      "conceptIds": [
+        "linux.df-vs-du",
+        "linux.available-memory"
+      ],
+      "commandIds": [
+        "linux.df",
+        "linux.du",
+        "linux.free"
+      ],
+      "exerciseIds": [
+        "linux.practice-df-human",
+        "linux.recall-df-inodes",
+        "linux.recall-du-summary",
+        "linux.fill-du-sort",
+        "linux.correct-du-depth",
+        "linux.recall-free-human",
+        "linux.interpret-free-available",
+        "linux.practice-du-summary"
+      ],
+      "sections": [
+        {
+          "type": "text",
+          "text": "Start with df to find the full file system, then use du to find what fills it. For memory, read the available column. Terminal results in this lesson are simulated excerpts."
+        },
+        {
+          "type": "concept",
+          "conceptId": "linux.df-vs-du"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.df",
+          "exampleId": "human"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.practice-df-human"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.df",
+          "exampleId": "path"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.df",
+          "exampleId": "inodes"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.recall-df-inodes"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.du",
+          "exampleId": "summary"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.practice-du-summary"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.du",
+          "exampleId": "depth"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.correct-du-depth"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.du",
+          "exampleId": "ranked"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.recall-du-summary"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.fill-du-sort"
+        },
+        {
+          "type": "concept",
+          "conceptId": "linux.available-memory"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.free",
+          "exampleId": "human"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.recall-free-human"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.interpret-free-available"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.free",
+          "exampleId": "mebi"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.free",
+          "exampleId": "repeat"
         }
       ]
     }

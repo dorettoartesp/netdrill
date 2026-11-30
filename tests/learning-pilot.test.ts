@@ -22,7 +22,7 @@ function readPilot() {
 it('validates the pilot structurally, semantically and editorially', () => {
   const pilot = readPilot();
   expect(pilot.modules).toHaveLength(3);
-  expect(pilot.lessons).toHaveLength(5);
+  expect(pilot.lessons).toHaveLength(6);
   expect(validateReferences(pilot, new Map())).toEqual([]);
   expect(auditLearningPack(pilot)).toEqual([]);
 });
@@ -241,6 +241,23 @@ it('adds the files and search lesson', () => {
     'linux.recall-tail-lines': ['tail -n 50 /var/log/syslog', 'tail -50 /var/log/syslog', 'tail --lines=50 /var/log/syslog'],
     'linux.practice-grep-ignore-case': ['grep -i error app.log', 'grep --ignore-case error app.log'],
   });
+});
+
+it('adds the disk and memory lesson', () => {
+  const { exercises } = expectTypedLesson('linux.disk-memory', {
+    moduleId: 'linux.system', position: 2, difficulty: 'foundation', prerequisiteIds: [],
+    competencyIds: ['linux.check-filesystem-space', 'linux.find-large-directories', 'linux.read-memory'],
+    commandIds: ['linux.df', 'linux.du', 'linux.free'],
+  });
+  expectAccepted({
+    'linux.practice-df-human': ['df -h', 'df --human-readable'],
+    'linux.recall-du-summary': ['du -sh /var/*', 'du -hs /var/*', 'du -s -h /var/*'],
+    'linux.recall-free-human': ['free -h', 'free --human'],
+  });
+  const memory = exercises.find(({ type }) => type === 'output-interpretation');
+  if (memory?.type !== 'output-interpretation' || !('options' in memory.answer)) throw new Error('Missing memory choice.');
+  const correct = memory.answer.options.find(({ id }) => id === memory.answer.correctOptionId);
+  expect(correct?.text).toMatch(/available/);
 });
 
 it('embeds a valid linked example and the generated input schema in the authoring prompt', () => {
