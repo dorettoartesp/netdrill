@@ -131,10 +131,12 @@ it('offers first recall separately on the seeded pilot and schedules it only aft
   const plan = await buildLearningSession(db, options);
   const candidate = plan.initialReview;
   expect(plan.review).toEqual([]);
-  expect(candidate?.id).toBe('linux.recall-established-port');
+  const firstRecall = pilot.exercises.filter(({ type }) => type === 'command-recall')
+    .sort((a, b) => a.id.localeCompare(b.id))[0];
+  expect(candidate?.id).toBe(firstRecall.id);
 
   const practice = await startAttempt(db, { exerciseId: candidate!.id, mode: 'practice', now });
-  const response = { type: 'text', text: "ss -tn state established 'sport = :18080'" } as const;
+  const response = { type: 'text', text: firstRecall.answer.canonical } as const;
   await applyAttemptAction(db, { attemptId: practice.id, expectedVersion: 0, actionId: 'practice', action: { type: 'submit', response }, now });
   expect((await db.execute('SELECT * FROM learning_review_state')).rows).toEqual([]);
 
