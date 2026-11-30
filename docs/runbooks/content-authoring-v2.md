@@ -29,3 +29,13 @@ The pilot references [iproute2 6.19.0 ss(8)](https://raw.githubusercontent.com/i
 ## Starter lessons verification
 
 The process inspection and addresses and routes lessons reference [procps-ng 4.0.4](https://gitlab.com/procps-ng/procps/-/tree/v4.0.4/man) `ps(1)`, `pgrep(1)` and `kill(1)`, and [iproute2 6.15.0](https://github.com/iproute2/iproute2/tree/v6.15.0/man/man8) `ip-address(8)` and `ip-route(8)`. Every example command and accepted answer form was run in a disposable `debian:stable` container with those versions, against a short-lived `sleep` process owned by the container. The missing default route observation was reproduced by deleting the container's default route with the `NET_ADMIN` capability. Addresses, PIDs and gateway values in the pack are fixture substitutes, and all terminal output is labeled simulated.
+
+## Muscle-memory lessons verification
+
+The services and logs, files and search, disk and memory, DNS resolution, path and ports, and diagnostic tool choice lessons reference systemd 257.13 `systemctl(1)`, `journalctl(1)` and `resolvectl(1)`, GNU findutils 4.10.0, GNU grep 3.11, GNU coreutils 9.7, procps-ng 4.0.4 `free(1)`, BIND 9.20.30 `dig(1)` and `nslookup(1)`, iputils 20240905 `ping(8)` and `tracepath(8)`, traceroute 2.1.6, OpenBSD netcat 1.229 (`netcat-openbsd`) and curl 8.14.1, as packaged in Debian 13.8 (`debian:stable`). Every example command and accepted answer form was run in disposable `debian:stable` containers:
+
+- `systemctl` and `journalctl` ran in a privileged container that booted systemd, against a fixture `nginx.service` backed by a short-lived Python HTTP server.
+- `dig`, `nslookup` and `resolvectl` queried a `dnsmasq` fixture on 127.0.0.2 that served `example.com` with documentation addresses; `resolvectl` was pointed at it with a per-link DNS setting.
+- `ping`, `tracepath`, `traceroute`, `nc`, `curl` and `ss` targeted loopback and a fixture HTTP server on 127.0.0.1:18080. Filtered-port behavior was reproduced against the unrouted documentation address 192.0.2.1.
+
+Remote hops, resolver answers, file sizes, memory figures and log lines are fixture substitutes that use only RFC 1918, RFC 5737 and RFC 2606 values, and all terminal output is labeled simulated. One rejected form found during verification was excluded: `journalctl -p error` (systemd accepts `err` or `3`).

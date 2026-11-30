@@ -402,7 +402,7 @@
     {
       "id": "linux.when-nslookup",
       "title": "When to use nslookup",
-      "explanation": "Use nslookup for a quick lookup when the same command must also work on Windows, or when only the resulting address matters. Its output is terse and omits the status and flags that dig prints, so prefer dig for diagnosis on Linux.",
+      "explanation": "Use nslookup for a quick lookup when the same command must also work on Windows, or when only the resulting address matters. Its output is terse: it reports failures such as NXDOMAIN but omits the header flags and TTL that dig prints, so prefer dig for diagnosis on Linux.",
       "example": "nslookup example.com 192.0.2.53 prints the address that 192.0.2.53 returns, on Linux and on Windows alike.",
       "misconceptions": [
         "nslookup output does not show the response flags or TTL needed to diagnose caching or authority problems."
@@ -414,7 +414,7 @@
     {
       "id": "linux.when-resolvectl",
       "title": "When to use resolvectl",
-      "explanation": "Use resolvectl on hosts that run systemd-resolved to learn which DNS servers each interface uses (resolvectl status) and how the system resolver, which applications use, answers a name (resolvectl query). It reflects per-link servers, search domains and /etc/hosts.",
+      "explanation": "Use resolvectl on hosts that run systemd-resolved to learn which DNS servers each interface uses (resolvectl status) and how systemd-resolved, which applications reach through the system name service, answers a name (resolvectl query). It reflects per-link servers, search domains and /etc/hosts.",
       "example": "resolvectl status eth0 shows that eth0 sends queries to 192.0.2.53; resolvectl query example.com shows the answer applications receive.",
       "misconceptions": [
         "resolvectl requires systemd-resolved; on hosts without it, the command fails and /etc/resolv.conf is authoritative.",
@@ -452,7 +452,7 @@
     {
       "id": "linux.when-traceroute",
       "title": "When to use traceroute",
-      "explanation": "Use traceroute to see each router on the path and the hop where packets stop. It sends UDP probes by default; -T sends TCP SYN probes to a port and -I sends ICMP, which pass firewalls that block UDP. -T and -I require root. On Windows the equivalent command is tracert.",
+      "explanation": "Use traceroute to see each router on the path and the hop where packets stop. It sends UDP probes by default; -T sends TCP SYN probes to a port and -I sends ICMP, which pass firewalls that block UDP. -T requires root; -I works without root where the kernel setting net.ipv4.ping_group_range permits unprivileged ICMP. On Windows the equivalent command is tracert.",
       "example": "traceroute -T -p 443 192.0.2.10 follows the path that HTTPS traffic takes and shows where it is dropped.",
       "misconceptions": [
         "Rows of * * * mean a router did not answer the probe, not necessarily that traffic stops there; read the later hops."
@@ -476,10 +476,10 @@
     {
       "id": "linux.when-nc",
       "title": "When to use nc",
-      "explanation": "Use nc -zv to test whether a TCP port accepts connections, without speaking the application protocol. It separates a closed or filtered port from an application error: refused means nothing listens, a timeout means a firewall drops the packets.",
+      "explanation": "Use nc -zv to test whether a TCP port accepts connections, without speaking the application protocol. It separates a closed or filtered port from an application error: refused usually means nothing listens (a firewall REJECT rule produces the same error), and a timeout means a firewall drops the packets.",
       "example": "nc -zv 192.0.2.10 443 printing succeeded shows that port 443 accepts connections; any remaining failure is in TLS or HTTP.",
       "misconceptions": [
-        "Connection refused and a timeout have different causes: no listener versus a filter."
+        "Connection refused and a timeout have different causes: usually no listener, or a REJECT rule, versus a filter that drops packets."
       ],
       "sourceIds": [
         "linux.nc-manual"
@@ -4477,7 +4477,7 @@
           ],
           "output": {
             "type": "simulated",
-            "text": "               total        used        free      shared  buff/cache   available\nMem:            15Gi       9.8Gi       410Mi       312Mi       5.6Gi       5.2Gi\nSwap:          2.0Gi       1.1Gi       0.9Gi"
+            "text": "               total        used        free      shared  buff/cache   available\nMem:            15Gi        10Gi       410Mi       312Mi       5.6Gi       5.2Gi\nSwap:          2.0Gi       1.1Gi       0.9Gi"
           },
           "interpretation": "410Mi is free but 5.2Gi is available, because page cache can be reclaimed; 1.1Gi of swap is in use.",
           "difficulty": "foundation",
@@ -4498,7 +4498,7 @@
           ],
           "output": {
             "type": "simulated",
-            "text": "               total        used        free      shared  buff/cache   available\nMem:           15872       10035         410         312        5734        5324"
+            "text": "               total        used        free      shared  buff/cache   available\nMem:           15872       10548         410         312        5734        5324"
           },
           "interpretation": "The same figures in MiB: about 5324 MiB remain available to applications.",
           "difficulty": "intermediate",
@@ -4531,7 +4531,7 @@
           ],
           "output": {
             "type": "simulated",
-            "text": "               total        used        free      shared  buff/cache   available\nMem:            15Gi       9.8Gi       410Mi       312Mi       5.6Gi       5.2Gi\nSwap:          2.0Gi       1.1Gi       0.9Gi"
+            "text": "               total        used        free      shared  buff/cache   available\nMem:            15Gi        10Gi       410Mi       312Mi       5.6Gi       5.2Gi\nSwap:          2.0Gi       1.1Gi       0.9Gi"
           },
           "interpretation": "Successive reports show whether available memory keeps falling while the job runs.",
           "difficulty": "advanced",
@@ -5404,7 +5404,7 @@
           ],
           "interactions": [],
           "constraints": [
-            "Requires root."
+            "Without root, works only where net.ipv4.ping_group_range permits unprivileged ICMP."
           ]
         },
         {
@@ -5505,7 +5505,7 @@
           "interpretation": "With ICMP probes every hop answers and the destination is reached, so routers only filtered the UDP probes.",
           "difficulty": "intermediate",
           "risks": [
-            "Requires root privileges."
+            "Without root, works only where net.ipv4.ping_group_range permits unprivileged ICMP."
           ]
         },
         {
@@ -5552,7 +5552,7 @@
       ],
       "pitfalls": [
         "Rows of * * * are routers that do not answer probes; later hops may still respond.",
-        "-T and -I require root; without it, use tracepath.",
+        "-T requires root; without root, use tracepath, or -I where unprivileged ICMP is permitted.",
         "Name resolution of each hop slows the output; add -n."
       ],
       "conceptIds": [
@@ -5880,7 +5880,7 @@
             "type": "simulated",
             "text": "nc: connect to 192.0.2.10 port 5432 (tcp) failed: Connection refused"
           },
-          "interpretation": "Refused means the host answered but nothing listens on 5432; check the service and its bind address.",
+          "interpretation": "Refused means the host answered for port 5432; usually nothing listens there, so check the service and its bind address.",
           "difficulty": "intermediate",
           "risks": []
         },
@@ -5937,7 +5937,7 @@
         }
       ],
       "pitfalls": [
-        "This lesson documents OpenBSD netcat (netcat-openbsd, the default on Debian and Ubuntu); netcat-traditional and ncat differ in options such as -q and -k.",
+        "This lesson documents OpenBSD netcat (netcat-openbsd, the default on Debian and Ubuntu); netcat-traditional and ncat, the default nc on RHEL and Fedora, differ in options such as -q and -k and print different messages.",
         "Without -v, a successful -z check prints nothing.",
         "Without -w, a filtered port can make nc wait for a long time."
       ],
@@ -6978,7 +6978,8 @@
       "answer": {
         "canonical": "--failed",
         "alternatives": [
-          "--state=failed"
+          "--state=failed",
+          "--state failed"
         ],
         "normalization": "trim"
       }
@@ -7024,13 +7025,31 @@
       "answer": {
         "canonical": "journalctl -u nginx -f",
         "alternatives": [
-          "journalctl -f -u nginx",
-          "journalctl -fu nginx",
-          "journalctl --unit nginx --follow",
           "journalctl --follow --unit nginx",
+          "journalctl --follow --unit nginx.service",
+          "journalctl --follow --unit=nginx",
+          "journalctl --follow --unit=nginx.service",
+          "journalctl --follow -u nginx",
+          "journalctl --follow -u nginx.service",
+          "journalctl --unit nginx --follow",
+          "journalctl --unit nginx -f",
+          "journalctl --unit nginx.service --follow",
+          "journalctl --unit nginx.service -f",
           "journalctl --unit=nginx --follow",
+          "journalctl --unit=nginx -f",
+          "journalctl --unit=nginx.service --follow",
+          "journalctl --unit=nginx.service -f",
+          "journalctl -f --unit nginx",
+          "journalctl -f --unit nginx.service",
+          "journalctl -f --unit=nginx",
+          "journalctl -f --unit=nginx.service",
+          "journalctl -f -u nginx",
+          "journalctl -f -u nginx.service",
+          "journalctl -fu nginx",
+          "journalctl -fu nginx.service",
           "journalctl -u nginx --follow",
-          "journalctl --unit nginx -f"
+          "journalctl -u nginx.service --follow",
+          "journalctl -u nginx.service -f"
         ],
         "normalization": "trim"
       }
@@ -7052,12 +7071,77 @@
       "answer": {
         "canonical": "journalctl -u nginx --since \"10 min ago\"",
         "alternatives": [
-          "journalctl --unit nginx --since \"10 min ago\"",
+          "journalctl --since \"10 min ago\" --unit nginx",
+          "journalctl --since \"10 min ago\" --unit nginx.service",
+          "journalctl --since \"10 min ago\" --unit=nginx",
+          "journalctl --since \"10 min ago\" --unit=nginx.service",
           "journalctl --since \"10 min ago\" -u nginx",
-          "journalctl -u nginx -S \"10 min ago\"",
-          "journalctl -u nginx --since '10 min ago'",
+          "journalctl --since \"10 min ago\" -u nginx.service",
+          "journalctl --since '10 min ago' --unit nginx",
+          "journalctl --since '10 min ago' --unit nginx.service",
+          "journalctl --since '10 min ago' --unit=nginx",
+          "journalctl --since '10 min ago' --unit=nginx.service",
+          "journalctl --since '10 min ago' -u nginx",
+          "journalctl --since '10 min ago' -u nginx.service",
+          "journalctl --since=\"10 min ago\" --unit nginx",
+          "journalctl --since=\"10 min ago\" --unit nginx.service",
+          "journalctl --since=\"10 min ago\" --unit=nginx",
+          "journalctl --since=\"10 min ago\" --unit=nginx.service",
+          "journalctl --since=\"10 min ago\" -u nginx",
+          "journalctl --since=\"10 min ago\" -u nginx.service",
+          "journalctl --since='10 min ago' --unit nginx",
+          "journalctl --since='10 min ago' --unit nginx.service",
+          "journalctl --since='10 min ago' --unit=nginx",
+          "journalctl --since='10 min ago' --unit=nginx.service",
+          "journalctl --since='10 min ago' -u nginx",
+          "journalctl --since='10 min ago' -u nginx.service",
+          "journalctl --unit nginx --since \"10 min ago\"",
+          "journalctl --unit nginx --since '10 min ago'",
+          "journalctl --unit nginx --since=\"10 min ago\"",
+          "journalctl --unit nginx --since='10 min ago'",
+          "journalctl --unit nginx -S \"10 min ago\"",
+          "journalctl --unit nginx -S '10 min ago'",
+          "journalctl --unit nginx.service --since \"10 min ago\"",
+          "journalctl --unit nginx.service --since '10 min ago'",
+          "journalctl --unit nginx.service --since=\"10 min ago\"",
+          "journalctl --unit nginx.service --since='10 min ago'",
+          "journalctl --unit nginx.service -S \"10 min ago\"",
+          "journalctl --unit nginx.service -S '10 min ago'",
+          "journalctl --unit=nginx --since \"10 min ago\"",
+          "journalctl --unit=nginx --since '10 min ago'",
           "journalctl --unit=nginx --since=\"10 min ago\"",
-          "journalctl -u nginx --since=\"10 min ago\""
+          "journalctl --unit=nginx --since='10 min ago'",
+          "journalctl --unit=nginx -S \"10 min ago\"",
+          "journalctl --unit=nginx -S '10 min ago'",
+          "journalctl --unit=nginx.service --since \"10 min ago\"",
+          "journalctl --unit=nginx.service --since '10 min ago'",
+          "journalctl --unit=nginx.service --since=\"10 min ago\"",
+          "journalctl --unit=nginx.service --since='10 min ago'",
+          "journalctl --unit=nginx.service -S \"10 min ago\"",
+          "journalctl --unit=nginx.service -S '10 min ago'",
+          "journalctl -S \"10 min ago\" --unit nginx",
+          "journalctl -S \"10 min ago\" --unit nginx.service",
+          "journalctl -S \"10 min ago\" --unit=nginx",
+          "journalctl -S \"10 min ago\" --unit=nginx.service",
+          "journalctl -S \"10 min ago\" -u nginx",
+          "journalctl -S \"10 min ago\" -u nginx.service",
+          "journalctl -S '10 min ago' --unit nginx",
+          "journalctl -S '10 min ago' --unit nginx.service",
+          "journalctl -S '10 min ago' --unit=nginx",
+          "journalctl -S '10 min ago' --unit=nginx.service",
+          "journalctl -S '10 min ago' -u nginx",
+          "journalctl -S '10 min ago' -u nginx.service",
+          "journalctl -u nginx --since '10 min ago'",
+          "journalctl -u nginx --since=\"10 min ago\"",
+          "journalctl -u nginx --since='10 min ago'",
+          "journalctl -u nginx -S \"10 min ago\"",
+          "journalctl -u nginx -S '10 min ago'",
+          "journalctl -u nginx.service --since \"10 min ago\"",
+          "journalctl -u nginx.service --since '10 min ago'",
+          "journalctl -u nginx.service --since=\"10 min ago\"",
+          "journalctl -u nginx.service --since='10 min ago'",
+          "journalctl -u nginx.service -S \"10 min ago\"",
+          "journalctl -u nginx.service -S '10 min ago'"
         ],
         "normalization": "trim"
       }
@@ -7125,7 +7209,9 @@
         "alternatives": [
           "find /var/log -name '*.log'",
           "find /var/log -type f -name \"*.log\"",
-          "find /var/log -type f -name '*.log'"
+          "find /var/log -type f -name '*.log'",
+          "find /var/log -name \"*.log\" -type f",
+          "find /var/log -name '*.log' -type f"
         ],
         "normalization": "trim"
       }
@@ -7189,13 +7275,77 @@
       "answer": {
         "canonical": "grep -rn timeout /etc/nginx",
         "alternatives": [
-          "grep -nr timeout /etc/nginx",
-          "grep -r -n timeout /etc/nginx",
-          "grep -n -r timeout /etc/nginx",
-          "grep -Rn timeout /etc/nginx",
-          "grep -nR timeout /etc/nginx",
+          "grep --line-number --recursive \"timeout\" /etc/nginx",
+          "grep --line-number --recursive \"timeout\" /etc/nginx/",
+          "grep --line-number --recursive 'timeout' /etc/nginx",
+          "grep --line-number --recursive 'timeout' /etc/nginx/",
+          "grep --line-number --recursive timeout /etc/nginx",
+          "grep --line-number --recursive timeout /etc/nginx/",
+          "grep --recursive --line-number \"timeout\" /etc/nginx",
+          "grep --recursive --line-number \"timeout\" /etc/nginx/",
+          "grep --recursive --line-number 'timeout' /etc/nginx",
+          "grep --recursive --line-number 'timeout' /etc/nginx/",
           "grep --recursive --line-number timeout /etc/nginx",
-          "grep --line-number --recursive timeout /etc/nginx"
+          "grep --recursive --line-number timeout /etc/nginx/",
+          "grep --recursive -n \"timeout\" /etc/nginx",
+          "grep --recursive -n \"timeout\" /etc/nginx/",
+          "grep --recursive -n 'timeout' /etc/nginx",
+          "grep --recursive -n 'timeout' /etc/nginx/",
+          "grep --recursive -n timeout /etc/nginx",
+          "grep --recursive -n timeout /etc/nginx/",
+          "grep -R -n \"timeout\" /etc/nginx",
+          "grep -R -n \"timeout\" /etc/nginx/",
+          "grep -R -n 'timeout' /etc/nginx",
+          "grep -R -n 'timeout' /etc/nginx/",
+          "grep -R -n timeout /etc/nginx",
+          "grep -R -n timeout /etc/nginx/",
+          "grep -Rn \"timeout\" /etc/nginx",
+          "grep -Rn \"timeout\" /etc/nginx/",
+          "grep -Rn 'timeout' /etc/nginx",
+          "grep -Rn 'timeout' /etc/nginx/",
+          "grep -Rn timeout /etc/nginx",
+          "grep -Rn timeout /etc/nginx/",
+          "grep -n -R \"timeout\" /etc/nginx",
+          "grep -n -R \"timeout\" /etc/nginx/",
+          "grep -n -R 'timeout' /etc/nginx",
+          "grep -n -R 'timeout' /etc/nginx/",
+          "grep -n -R timeout /etc/nginx",
+          "grep -n -R timeout /etc/nginx/",
+          "grep -n -r \"timeout\" /etc/nginx",
+          "grep -n -r \"timeout\" /etc/nginx/",
+          "grep -n -r 'timeout' /etc/nginx",
+          "grep -n -r 'timeout' /etc/nginx/",
+          "grep -n -r timeout /etc/nginx",
+          "grep -n -r timeout /etc/nginx/",
+          "grep -nR \"timeout\" /etc/nginx",
+          "grep -nR \"timeout\" /etc/nginx/",
+          "grep -nR 'timeout' /etc/nginx",
+          "grep -nR 'timeout' /etc/nginx/",
+          "grep -nR timeout /etc/nginx",
+          "grep -nR timeout /etc/nginx/",
+          "grep -nr \"timeout\" /etc/nginx",
+          "grep -nr \"timeout\" /etc/nginx/",
+          "grep -nr 'timeout' /etc/nginx",
+          "grep -nr 'timeout' /etc/nginx/",
+          "grep -nr timeout /etc/nginx",
+          "grep -nr timeout /etc/nginx/",
+          "grep -r --line-number \"timeout\" /etc/nginx",
+          "grep -r --line-number \"timeout\" /etc/nginx/",
+          "grep -r --line-number 'timeout' /etc/nginx",
+          "grep -r --line-number 'timeout' /etc/nginx/",
+          "grep -r --line-number timeout /etc/nginx",
+          "grep -r --line-number timeout /etc/nginx/",
+          "grep -r -n \"timeout\" /etc/nginx",
+          "grep -r -n \"timeout\" /etc/nginx/",
+          "grep -r -n 'timeout' /etc/nginx",
+          "grep -r -n 'timeout' /etc/nginx/",
+          "grep -r -n timeout /etc/nginx",
+          "grep -r -n timeout /etc/nginx/",
+          "grep -rn \"timeout\" /etc/nginx",
+          "grep -rn \"timeout\" /etc/nginx/",
+          "grep -rn 'timeout' /etc/nginx",
+          "grep -rn 'timeout' /etc/nginx/",
+          "grep -rn timeout /etc/nginx/"
         ],
         "normalization": "trim"
       }
@@ -7334,7 +7484,12 @@
           "du -hs /var/*",
           "du -s -h /var/*",
           "du -h -s /var/*",
-          "du --summarize --human-readable /var/*"
+          "du --summarize --human-readable /var/*",
+          "du --human-readable --summarize /var/*",
+          "du --summarize -h /var/*",
+          "du -h --summarize /var/*",
+          "du -s --human-readable /var/*",
+          "du --human-readable -s /var/*"
         ],
         "normalization": "trim"
       }
@@ -7381,8 +7536,14 @@
           "du -h -d 1 /var",
           "du -hd 1 /var",
           "du -h -d1 /var",
+          "du -hd1 /var",
+          "du -d1 -h /var",
           "du --max-depth=1 -h /var",
-          "du -d 1 -h /var"
+          "du -d 1 -h /var",
+          "du -h --max-depth 1 /var",
+          "du --max-depth 1 -h /var",
+          "du --max-depth=1 --human-readable /var",
+          "du --human-readable --max-depth=1 /var"
         ],
         "normalization": "trim"
       }
@@ -7445,7 +7606,7 @@
         ],
         "correctOptionId": "available"
       },
-      "observation": "Simulated output from free -h\n               total        used        free      shared  buff/cache   available\nMem:            15Gi       9.8Gi       410Mi       312Mi       5.6Gi       5.2Gi\nSwap:          2.0Gi       1.1Gi       0.9Gi"
+      "observation": "Simulated output from free -h\n               total        used        free      shared  buff/cache   available\nMem:            15Gi        10Gi       410Mi       312Mi       5.6Gi       5.2Gi\nSwap:          2.0Gi       1.1Gi       0.9Gi"
     },
     {
       "difficulty": "foundation",
@@ -7535,11 +7696,17 @@
       "answer": {
         "canonical": "dig MX example.com",
         "alternatives": [
-          "dig example.com MX",
           "dig -t MX example.com",
+          "dig -t mx example.com",
+          "dig -tMX example.com",
+          "dig -tmx example.com",
           "dig example.com -t MX",
-          "dig mx example.com",
-          "dig example.com mx"
+          "dig example.com -t mx",
+          "dig example.com -tMX",
+          "dig example.com -tmx",
+          "dig example.com MX",
+          "dig example.com mx",
+          "dig mx example.com"
         ],
         "normalization": "trim"
       }
@@ -7599,31 +7766,14 @@
       "answer": {
         "canonical": "dig @192.0.2.53 example.com",
         "alternatives": [
-          "dig example.com @192.0.2.53",
-          "dig @192.0.2.53 example.com A",
           "dig @192.0.2.53 A example.com",
+          "dig @192.0.2.53 example.com A",
+          "dig A @192.0.2.53 example.com",
+          "dig A example.com @192.0.2.53",
+          "dig example.com @192.0.2.53",
+          "dig example.com @192.0.2.53 A",
           "dig example.com A @192.0.2.53"
         ],
-        "normalization": "trim"
-      }
-    },
-    {
-      "difficulty": "intermediate",
-      "learningIds": [
-        "linux.dns-resolution"
-      ],
-      "executionMode": "simulated",
-      "hints": [],
-      "id": "linux.fill-nslookup-server",
-      "type": "fill-argument",
-      "prompt": "Complete this template by supplying only the server: nslookup example.com ____. Query the DNS server 192.0.2.53.",
-      "competencyIds": [
-        "linux.query-specific-resolver"
-      ],
-      "explanation": "nslookup takes the server as a second argument, without the @ that dig uses.",
-      "answer": {
-        "canonical": "192.0.2.53",
-        "alternatives": [],
         "normalization": "trim"
       }
     },
@@ -7658,7 +7808,7 @@
       "hints": [],
       "id": "linux.recall-resolvectl-query",
       "type": "command-recall",
-      "prompt": "Using resolvectl, resolve example.com through the system resolver, exactly as applications would.",
+      "prompt": "Using resolvectl, resolve example.com through systemd-resolved, the resolver that applications use on this host.",
       "competencyIds": [
         "linux.inspect-system-resolver"
       ],
@@ -7732,7 +7882,9 @@
       "answer": {
         "canonical": "-T",
         "alternatives": [
-          "--tcp"
+          "--tcp",
+          "-M tcp",
+          "--module=tcp"
         ],
         "normalization": "trim"
       }
@@ -7794,7 +7946,7 @@
       "competencyIds": [
         "linux.test-tcp-port"
       ],
-      "explanation": "ping succeeds, so the host is reachable; Connection refused means the host answered for port 5432 but no process listens there. A firewall drop would time out instead.",
+      "explanation": "ping succeeds, so the host is reachable; Connection refused means the host answered for port 5432, which usually means no process listens there. A firewall drop would time out instead.",
       "answer": {
         "kind": "choice",
         "options": [
@@ -7837,10 +7989,16 @@
         "canonical": "curl -I https://example.com",
         "alternatives": [
           "curl --head https://example.com",
-          "curl -sI https://example.com",
+          "curl --head https://example.com/",
+          "curl -I -s https://example.com",
+          "curl -I -s https://example.com/",
+          "curl -I https://example.com/",
           "curl -Is https://example.com",
+          "curl -Is https://example.com/",
           "curl -s -I https://example.com",
-          "curl -I -s https://example.com"
+          "curl -s -I https://example.com/",
+          "curl -sI https://example.com",
+          "curl -sI https://example.com/"
         ],
         "normalization": "trim"
       }
@@ -7862,7 +8020,9 @@
       "answer": {
         "canonical": "curl -v https://example.com",
         "alternatives": [
-          "curl --verbose https://example.com"
+          "curl --verbose https://example.com",
+          "curl -v https://example.com/",
+          "curl --verbose https://example.com/"
         ],
         "normalization": "trim"
       }
@@ -7876,17 +8036,20 @@
       "hints": [],
       "id": "linux.choose-dig-server",
       "type": "command-recall",
-      "prompt": "Users behind one office resolver reach an outdated server. Ask the DNS server 192.0.2.53 directly for the A record of api.example.com and show the complete response, including the status line and the answering server.",
+      "prompt": "Users behind one office resolver receive an outdated address. Ask the DNS server 192.0.2.53 directly for the A record of api.example.com and show the complete response, including the status line and the answering server.",
       "competencyIds": [
         "linux.choose-dns-tool"
       ],
-      "explanation": "dig queries a chosen server and prints the status, flags and SERVER line; nslookup omits the status and flags.",
+      "explanation": "dig queries a chosen server and prints the status, header flags, TTL and SERVER line; nslookup omits the flags and TTL.",
       "answer": {
         "canonical": "dig @192.0.2.53 api.example.com",
         "alternatives": [
-          "dig api.example.com @192.0.2.53",
-          "dig @192.0.2.53 api.example.com A",
           "dig @192.0.2.53 A api.example.com",
+          "dig @192.0.2.53 api.example.com A",
+          "dig A @192.0.2.53 api.example.com",
+          "dig A api.example.com @192.0.2.53",
+          "dig api.example.com @192.0.2.53",
+          "dig api.example.com @192.0.2.53 A",
           "dig api.example.com A @192.0.2.53"
         ],
         "normalization": "trim"
@@ -7923,7 +8086,7 @@
       "hints": [],
       "id": "linux.choose-ping",
       "type": "command-recall",
-      "prompt": "Before testing any service, check whether 192.0.2.10 answers ICMP echo requests at all. Send exactly 3 requests so that a loss summary is printed.",
+      "prompt": "Before testing any service, confirm that 192.0.2.10 is reachable at the network layer and measure packet loss and round-trip time. Stop after exactly 3 probes.",
       "competencyIds": [
         "linux.choose-path-tool"
       ],
@@ -7947,11 +8110,11 @@
       "hints": [],
       "id": "linux.choose-tracepath",
       "type": "command-recall",
-      "prompt": "As an unprivileged user, find the hop where traffic to 192.0.2.10 stops and report the path MTU. Print numeric addresses.",
+      "prompt": "Large transfers to 192.0.2.10 stall while small requests succeed. Without root and without extra options, list each hop to 192.0.2.10 together with the path MTU the tool reports by default. Print numeric addresses.",
       "competencyIds": [
         "linux.choose-path-tool"
       ],
-      "explanation": "tracepath needs no root and reports the path MTU; traceroute offers TCP and ICMP probes but those modes require root.",
+      "explanation": "tracepath needs no root and reports the path MTU on every trace; traceroute reports it only with an additional option.",
       "answer": {
         "canonical": "tracepath -n 192.0.2.10",
         "alternatives": [],
@@ -7967,7 +8130,7 @@
       "hints": [],
       "id": "linux.choose-nc",
       "type": "command-recall",
-      "prompt": "192.0.2.10 answers echo requests, but clients cannot reach its HTTPS service. Test only whether TCP port 443 accepts a connection, without sending any application data, and print the result.",
+      "prompt": "192.0.2.10 is reachable at the network layer, but clients cannot reach its HTTPS service. Test only whether TCP port 443 accepts a connection, without sending any application data, and print the result.",
       "competencyIds": [
         "linux.choose-path-tool"
       ],
@@ -8026,7 +8189,18 @@
           "ss -tpnl",
           "ss -l -t -n -p",
           "ss -t -l -n -p",
-          "ss --listening --tcp --numeric --processes"
+          "ss --listening --tcp --numeric --processes",
+          "ss -ltn -p",
+          "ss -tln -p",
+          "ss -ltnp 'sport = :8080'",
+          "ss -ltnp \"sport = :8080\"",
+          "ss -tlnp 'sport = :8080'",
+          "ss -tlnp \"sport = :8080\"",
+          "ss -lntp 'sport = :8080'",
+          "ss -lntp \"sport = :8080\"",
+          "ss -tlpn 'sport = :8080'",
+          "ss -tlpn \"sport = :8080\"",
+          "ss -ltnp sport = :8080"
         ],
         "normalization": "trim"
       }
@@ -8049,10 +8223,16 @@
         "canonical": "curl -I https://example.com",
         "alternatives": [
           "curl --head https://example.com",
-          "curl -sI https://example.com",
+          "curl --head https://example.com/",
+          "curl -I -s https://example.com",
+          "curl -I -s https://example.com/",
+          "curl -I https://example.com/",
           "curl -Is https://example.com",
+          "curl -Is https://example.com/",
           "curl -s -I https://example.com",
-          "curl -I -s https://example.com"
+          "curl -s -I https://example.com/",
+          "curl -sI https://example.com",
+          "curl -sI https://example.com/"
         ],
         "normalization": "trim"
       }
@@ -8242,6 +8422,26 @@
           }
         }
       ]
+    },
+    {
+      "difficulty": "intermediate",
+      "learningIds": [
+        "linux.dns-resolution"
+      ],
+      "executionMode": "simulated",
+      "hints": [],
+      "id": "linux.recall-nslookup-server",
+      "type": "command-recall",
+      "prompt": "Using nslookup, look up example.com against the DNS server 192.0.2.53, with a command that also works on Windows.",
+      "competencyIds": [
+        "linux.query-specific-resolver"
+      ],
+      "explanation": "nslookup takes the server as a second argument, without the @ that dig uses.",
+      "answer": {
+        "canonical": "nslookup example.com 192.0.2.53",
+        "alternatives": [],
+        "normalization": "trim"
+      }
     }
   ],
   "procedures": [
@@ -9156,7 +9356,7 @@
         "linux.recall-dig-mx",
         "linux.interpret-dig-status",
         "linux.recall-dig-server",
-        "linux.fill-nslookup-server",
+        "linux.recall-nslookup-server",
         "linux.recall-resolvectl-status",
         "linux.recall-resolvectl-query"
       ],
@@ -9239,7 +9439,7 @@
         },
         {
           "type": "practice",
-          "exerciseId": "linux.fill-nslookup-server"
+          "exerciseId": "linux.recall-nslookup-server"
         },
         {
           "type": "worked-example",

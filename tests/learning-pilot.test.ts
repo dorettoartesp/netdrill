@@ -327,6 +327,47 @@ it('adds the scenario lesson with one tool per symptom', () => {
   expect(scenario.steps.at(-1)?.onCorrect).toMatchObject({ type: 'complete', success: true });
 });
 
+it('accepts the equivalent forms found in the final review', () => {
+  expectAccepted({
+    'linux.recall-grep-recursive': ['grep -rn "timeout" /etc/nginx', "grep -nr 'timeout' /etc/nginx", 'grep -rn timeout /etc/nginx/'],
+    'linux.recall-journal-follow': ['journalctl -u nginx.service -f', 'journalctl --follow -u nginx', 'journalctl -f --unit=nginx'],
+    'linux.recall-journal-since': ['journalctl -u nginx.service --since "10 min ago"', "journalctl --since '10 min ago' -u nginx", 'journalctl -S "10 min ago" -u nginx'],
+    'linux.choose-ss': ["ss -ltnp 'sport = :8080'", 'ss -tlnp "sport = :8080"', 'ss -ltn -p'],
+    'linux.correct-du-depth': ['du -hd1 /var', 'du -h --max-depth 1 /var', 'du --human-readable --max-depth=1 /var'],
+    'linux.recall-systemctl-failed': ['--state failed'],
+    'linux.recall-traceroute-tcp': ['-M tcp', '--module=tcp'],
+    'linux.recall-dig-mx': ['dig -t mx example.com', 'dig -tMX example.com'],
+    'linux.recall-dig-server': ['dig A @192.0.2.53 example.com', 'dig example.com @192.0.2.53 A'],
+    'linux.choose-dig-server': ['dig A @192.0.2.53 api.example.com'],
+    'linux.recall-du-summary': ['du --summarize -h /var/*'],
+    'linux.correct-find-order': ['find /var/log -name "*.log" -type f'],
+    'linux.recall-curl-head': ['curl -I https://example.com/'],
+    'linux.recall-curl-verbose': ['curl -v https://example.com/'],
+    'linux.choose-curl': ['curl -I https://example.com/'],
+    'linux.recall-nslookup-server': ['nslookup example.com 192.0.2.53'],
+  });
+});
+
+it('states the review corrections as fact', () => {
+  const { commands, concepts, exercises } = readPilot();
+  const traceroute = commands.find(({ id }) => id === 'linux.traceroute')!;
+  expect(traceroute.flags.find(({ id }) => id === 'icmp')?.constraints.join(' ')).not.toContain('Requires root');
+  expect(traceroute.pitfalls.join(' ')).not.toContain('-T and -I require root');
+  expect(concepts.find(({ id }) => id === 'linux.when-traceroute')?.explanation).not.toContain('-T and -I require root');
+  expect(concepts.find(({ id }) => id === 'linux.when-nc')?.explanation).toContain('REJECT');
+  const prompt = (id: string) => exercises.find((item) => item.id === id)?.prompt ?? '';
+  expect(prompt('linux.choose-ping')).not.toMatch(/ICMP|echo/i);
+  expect(prompt('linux.choose-nc')).not.toMatch(/echo/i);
+  expect(exercises.find(({ id }) => id === 'linux.recall-resolvectl-query')?.prompt).not.toContain('exactly as applications');
+  const free = commands.find(({ id }) => id === 'linux.free')!;
+  for (const { output } of free.examples) {
+    if (output.type !== 'simulated') continue;
+    const mem = output.text.split('\n').find((line) => line.startsWith('Mem:'))!.split(/\s+/).slice(1);
+    const value = (text: string) => parseFloat(text) * (text.endsWith('Gi') ? 1024 : text.endsWith('Mi') ? 1 : 1);
+    expect(Math.abs(value(mem[0]) - value(mem[5]) - value(mem[1])) / value(mem[0])).toBeLessThan(0.02);
+  }
+});
+
 it('embeds a valid linked example and the generated input schema in the authoring prompt', () => {
   const prompt = buildLearningAuthoringPrompt();
   expect(prompt).toContain(JSON.stringify(learningPackJsonSchema(), null, 2));
