@@ -14,7 +14,8 @@
       "lessonIds": [
         "linux.socket-inspection",
         "linux.addresses-routes",
-        "linux.dns-resolution"
+        "linux.dns-resolution",
+        "linux.path-ports"
       ]
     },
     {
@@ -170,6 +171,30 @@
       "id": "linux.inspect-system-resolver",
       "title": "Inspect the system resolver",
       "outcome": "Determine which DNS servers the host uses and how the system itself resolves a name.",
+      "prerequisiteIds": []
+    },
+    {
+      "id": "linux.test-reachability",
+      "title": "Test reachability",
+      "outcome": "Determine whether a host answers and with what loss and latency.",
+      "prerequisiteIds": []
+    },
+    {
+      "id": "linux.trace-path",
+      "title": "Trace the network path",
+      "outcome": "Locate the hop where the path to a destination stops.",
+      "prerequisiteIds": []
+    },
+    {
+      "id": "linux.test-tcp-port",
+      "title": "Test a TCP port",
+      "outcome": "Determine whether a TCP port accepts connections, independently of the application protocol.",
+      "prerequisiteIds": []
+    },
+    {
+      "id": "linux.test-http",
+      "title": "Test an HTTP service",
+      "outcome": "Read the HTTP status, headers and TLS negotiation of a web endpoint.",
       "prerequisiteIds": []
     }
   ],
@@ -391,6 +416,67 @@
       "sourceIds": [
         "linux.dig-manual"
       ]
+    },
+    {
+      "id": "linux.when-ping",
+      "title": "When to use ping",
+      "explanation": "Use ping to test whether a host answers at the network layer and to measure loss and latency. It sends ICMP echo requests, so it says nothing about TCP or UDP ports, and firewalls that drop ICMP make a working host look unreachable.",
+      "example": "ping -c 4 192.0.2.10 with 0% packet loss shows that the host is up and reachable; it does not show that port 443 is open.",
+      "misconceptions": [
+        "A failed ping does not prove a host is down; ICMP may be filtered.",
+        "A successful ping does not prove a service is reachable; test the port next."
+      ],
+      "sourceIds": [
+        "linux.ping-manual"
+      ]
+    },
+    {
+      "id": "linux.when-traceroute",
+      "title": "When to use traceroute",
+      "explanation": "Use traceroute to see each router on the path and the hop where packets stop. It sends UDP probes by default; -T sends TCP SYN probes to a port and -I sends ICMP, which pass firewalls that block UDP. -T and -I require root. On Windows the equivalent command is tracert.",
+      "example": "traceroute -T -p 443 192.0.2.10 follows the path that HTTPS traffic takes and shows where it is dropped.",
+      "misconceptions": [
+        "Rows of * * * mean a router did not answer the probe, not necessarily that traffic stops there; read the later hops."
+      ],
+      "sourceIds": [
+        "linux.traceroute-manual"
+      ]
+    },
+    {
+      "id": "linux.when-tracepath",
+      "title": "When to use tracepath",
+      "explanation": "Use tracepath for a quick path trace without root privileges. It also reports the path MTU, which explains connections that hang when large packets are sent. It offers fewer probe methods than traceroute.",
+      "example": "tracepath -n 192.0.2.10 reports each hop and pmtu 1400, revealing a link with a reduced MTU.",
+      "misconceptions": [
+        "tracepath cannot send TCP probes; use traceroute -T when only a TCP port is allowed through."
+      ],
+      "sourceIds": [
+        "linux.tracepath-manual"
+      ]
+    },
+    {
+      "id": "linux.when-nc",
+      "title": "When to use nc",
+      "explanation": "Use nc -zv to test whether a TCP port accepts connections, without speaking the application protocol. It separates a closed or filtered port from an application error: refused means nothing listens, a timeout means a firewall drops the packets.",
+      "example": "nc -zv 192.0.2.10 443 printing succeeded shows that port 443 accepts connections; any remaining failure is in TLS or HTTP.",
+      "misconceptions": [
+        "Connection refused and a timeout have different causes: no listener versus a filter."
+      ],
+      "sourceIds": [
+        "linux.nc-manual"
+      ]
+    },
+    {
+      "id": "linux.when-curl",
+      "title": "When to use curl",
+      "explanation": "Use curl to test the application layer of a web service: the HTTP status, the headers, redirects and the TLS handshake. It is the last step after the name, route and port are known to work.",
+      "example": "curl -I https://example.com returning HTTP/2 503 shows that the network path works and the application itself fails.",
+      "misconceptions": [
+        "A curl connection error is a network or port problem; an HTTP status such as 500 is an application problem."
+      ],
+      "sourceIds": [
+        "linux.curl-manual"
+      ]
     }
   ],
   "sources": [
@@ -535,6 +621,46 @@
       "title": "systemd resolvectl(1)",
       "url": "https://www.freedesktop.org/software/systemd/man/257/resolvectl.html",
       "version": "systemd 257.13",
+      "platform": "Linux",
+      "verifiedOn": "2026-11-30"
+    },
+    {
+      "id": "linux.ping-manual",
+      "title": "iputils ping(8)",
+      "url": "https://github.com/iputils/iputils/blob/20240905/doc/ping.xml",
+      "version": "iputils 20240905",
+      "platform": "Linux",
+      "verifiedOn": "2026-11-30"
+    },
+    {
+      "id": "linux.tracepath-manual",
+      "title": "iputils tracepath(8)",
+      "url": "https://github.com/iputils/iputils/blob/20240905/doc/tracepath.xml",
+      "version": "iputils 20240905",
+      "platform": "Linux",
+      "verifiedOn": "2026-11-30"
+    },
+    {
+      "id": "linux.traceroute-manual",
+      "title": "traceroute(8)",
+      "url": "https://sourceforge.net/projects/traceroute/files/traceroute/traceroute-2.1.6/",
+      "version": "traceroute 2.1.6",
+      "platform": "Linux",
+      "verifiedOn": "2026-11-30"
+    },
+    {
+      "id": "linux.nc-manual",
+      "title": "OpenBSD netcat nc(1)",
+      "url": "https://man.openbsd.org/nc.1",
+      "version": "netcat-openbsd 1.229",
+      "platform": "Linux",
+      "verifiedOn": "2026-11-30"
+    },
+    {
+      "id": "linux.curl-manual",
+      "title": "curl(1)",
+      "url": "https://curl.se/docs/manpage.html",
+      "version": "curl 8.14.1",
       "platform": "Linux",
       "verifiedOn": "2026-11-30"
     }
@@ -4973,6 +5099,1087 @@
         }
       ],
       "exampleCountRationale": "Starter lesson; the examples cover the configuration, one interface and a system lookup."
+    },
+    {
+      "id": "linux.ping",
+      "name": "ping",
+      "summary": "Send ICMP echo requests to a host.",
+      "synopsis": "ping [-c COUNT] [-W TIMEOUT] HOST",
+      "defaultBehavior": "Without -c, ping sends one request per second until Ctrl+C.",
+      "description": "Use ping to confirm that a host answers and to measure loss and latency. Limit the count so that the command ends with a summary.",
+      "platform": "Linux",
+      "version": "iputils 20240905",
+      "flags": [
+        {
+          "id": "count",
+          "forms": [
+            "-c"
+          ],
+          "purpose": "Stop after COUNT requests.",
+          "defaultBehavior": "ping runs until interrupted.",
+          "whenToUse": "Always in scripts and for a quick summary.",
+          "examples": [
+            "ping -c 4 192.0.2.10"
+          ],
+          "interactions": [],
+          "constraints": [],
+          "argumentId": "count"
+        },
+        {
+          "id": "timeout",
+          "forms": [
+            "-W"
+          ],
+          "purpose": "Wait at most TIMEOUT seconds for each reply.",
+          "defaultBehavior": "ping uses its built-in wait for a missing reply.",
+          "whenToUse": "On slow or lossy links.",
+          "examples": [
+            "ping -c 2 -W 1 192.0.2.10"
+          ],
+          "interactions": [],
+          "constraints": [],
+          "argumentId": "seconds"
+        }
+      ],
+      "arguments": [
+        {
+          "id": "address",
+          "syntax": "HOST",
+          "format": "An address or name.",
+          "acceptedValues": [],
+          "required": true,
+          "examples": [
+            "192.0.2.10",
+            "example.com"
+          ]
+        },
+        {
+          "id": "count",
+          "syntax": "COUNT",
+          "format": "A number of requests.",
+          "acceptedValues": [],
+          "required": false,
+          "examples": [
+            "4"
+          ]
+        },
+        {
+          "id": "seconds",
+          "syntax": "TIMEOUT",
+          "format": "Seconds to wait for each reply.",
+          "acceptedValues": [],
+          "required": false,
+          "examples": [
+            "1"
+          ],
+          "units": "seconds"
+        }
+      ],
+      "examples": [
+        {
+          "id": "count",
+          "title": "Test reachability",
+          "scenario": "A host is reported unreachable.",
+          "command": "ping -c 4 192.0.2.10",
+          "tokens": [
+            {
+              "type": "flag",
+              "id": "count",
+              "token": "-c",
+              "explanation": "Limits the number of requests."
+            },
+            {
+              "type": "argument",
+              "id": "count",
+              "token": "4",
+              "explanation": "Four requests."
+            },
+            {
+              "type": "argument",
+              "id": "address",
+              "token": "192.0.2.10",
+              "explanation": "The host to test."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "64 bytes from 192.0.2.10: icmp_seq=1 ttl=57 time=11.8 ms\n--- 192.0.2.10 ping statistics ---\n4 packets transmitted, 4 received, 0% packet loss, time 3005ms\nrtt min/avg/max/mdev = 11.2/11.7/12.1/0.3 ms"
+          },
+          "interpretation": "All four replies arrived with about 12 ms latency, so the host is reachable at the network layer.",
+          "difficulty": "foundation",
+          "risks": []
+        },
+        {
+          "id": "loss",
+          "title": "Recognize packet loss",
+          "scenario": "Users report intermittent slowness.",
+          "command": "ping -c 20 192.0.2.10",
+          "tokens": [
+            {
+              "type": "flag",
+              "id": "count",
+              "token": "-c",
+              "explanation": "Limits the number of requests."
+            },
+            {
+              "type": "argument",
+              "id": "count",
+              "token": "20",
+              "explanation": "Twenty requests for a meaningful loss figure."
+            },
+            {
+              "type": "argument",
+              "id": "address",
+              "token": "192.0.2.10",
+              "explanation": "The host to test."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "--- 192.0.2.10 ping statistics ---\n20 packets transmitted, 16 received, 20% packet loss, time 19030ms"
+          },
+          "interpretation": "20% loss indicates a congested or faulty link on the path; trace the path next.",
+          "difficulty": "intermediate",
+          "risks": []
+        },
+        {
+          "id": "timeout",
+          "title": "Shorten the wait",
+          "scenario": "A quick check must not wait long for silent hosts.",
+          "command": "ping -c 2 -W 1 192.0.2.10",
+          "tokens": [
+            {
+              "type": "flag",
+              "id": "count",
+              "token": "-c",
+              "explanation": "Limits the number of requests."
+            },
+            {
+              "type": "argument",
+              "id": "count",
+              "token": "2",
+              "explanation": "Two requests."
+            },
+            {
+              "type": "flag",
+              "id": "timeout",
+              "token": "-W",
+              "explanation": "Sets the reply timeout."
+            },
+            {
+              "type": "argument",
+              "id": "seconds",
+              "token": "1",
+              "explanation": "One second."
+            },
+            {
+              "type": "argument",
+              "id": "address",
+              "token": "192.0.2.10",
+              "explanation": "The host to test."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "--- 192.0.2.10 ping statistics ---\n2 packets transmitted, 0 received, 100% packet loss, time 1021ms"
+          },
+          "interpretation": "No reply within one second; the host is down or ICMP is filtered, so test a port before concluding.",
+          "difficulty": "advanced",
+          "risks": []
+        }
+      ],
+      "pitfalls": [
+        "ICMP may be filtered; a failed ping is not proof that the host is down.",
+        "ping tests no port; a reachable host may still refuse the service.",
+        "Without -c, ping never ends by itself."
+      ],
+      "conceptIds": [
+        "linux.when-ping"
+      ],
+      "sourceIds": [
+        "linux.ping-manual"
+      ],
+      "useCases": [
+        {
+          "situation": "A host is reported unreachable.",
+          "decision": "Run ping -c 4 HOST."
+        },
+        {
+          "situation": "Performance is intermittent.",
+          "decision": "Run ping -c 20 HOST and read the loss."
+        },
+        {
+          "situation": "ping fails.",
+          "decision": "Test a TCP port with nc -zv before concluding the host is down."
+        }
+      ],
+      "exampleCountRationale": "Starter lesson; the examples cover a bounded test, loss and a short timeout."
+    },
+    {
+      "id": "linux.traceroute",
+      "name": "traceroute",
+      "summary": "Print the route that packets take to a host.",
+      "synopsis": "traceroute [-n] [-T | -I] [-p PORT] HOST",
+      "defaultBehavior": "traceroute sends UDP probes with increasing TTL, three per hop, up to 30 hops, and resolves hop names.",
+      "description": "Use traceroute to locate the hop where traffic stops. Choose the probe type that the network lets through: UDP by default, TCP with -T or ICMP with -I.",
+      "platform": "Linux",
+      "version": "traceroute 2.1.6",
+      "flags": [
+        {
+          "id": "numeric",
+          "forms": [
+            "-n"
+          ],
+          "purpose": "Print addresses without resolving names.",
+          "defaultBehavior": "Hop addresses are resolved to names.",
+          "whenToUse": "When DNS is slow or itself under suspicion.",
+          "examples": [
+            "traceroute -n 192.0.2.10"
+          ],
+          "interactions": [],
+          "constraints": []
+        },
+        {
+          "id": "tcp",
+          "forms": [
+            "-T"
+          ],
+          "purpose": "Use TCP SYN probes.",
+          "defaultBehavior": "UDP probes are sent.",
+          "whenToUse": "When only a TCP port is allowed through a firewall.",
+          "examples": [
+            "traceroute -T -p 443 192.0.2.10"
+          ],
+          "interactions": [],
+          "constraints": [
+            "Requires root."
+          ]
+        },
+        {
+          "id": "icmp",
+          "forms": [
+            "-I"
+          ],
+          "purpose": "Use ICMP echo probes.",
+          "defaultBehavior": "UDP probes are sent.",
+          "whenToUse": "When UDP is filtered but ICMP is allowed.",
+          "examples": [
+            "traceroute -I 192.0.2.10"
+          ],
+          "interactions": [],
+          "constraints": [
+            "Requires root."
+          ]
+        },
+        {
+          "id": "port",
+          "forms": [
+            "-p"
+          ],
+          "purpose": "Set the destination port of the probes.",
+          "defaultBehavior": "Probe-specific default ports.",
+          "whenToUse": "With -T, to follow the path of one service.",
+          "examples": [
+            "traceroute -T -p 443 192.0.2.10"
+          ],
+          "interactions": [],
+          "constraints": [],
+          "argumentId": "port"
+        }
+      ],
+      "arguments": [
+        {
+          "id": "address",
+          "syntax": "HOST",
+          "format": "An address or name.",
+          "acceptedValues": [],
+          "required": true,
+          "examples": [
+            "192.0.2.10"
+          ]
+        },
+        {
+          "id": "port",
+          "syntax": "PORT",
+          "format": "A port number.",
+          "acceptedValues": [],
+          "required": false,
+          "examples": [
+            "443"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "id": "numeric",
+          "title": "Trace without name resolution",
+          "scenario": "Traffic to a remote host stops somewhere on the path.",
+          "command": "traceroute -n 192.0.2.10",
+          "tokens": [
+            {
+              "type": "flag",
+              "id": "numeric",
+              "token": "-n",
+              "explanation": "Prints numeric addresses."
+            },
+            {
+              "type": "argument",
+              "id": "address",
+              "token": "192.0.2.10",
+              "explanation": "The destination."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "traceroute to 192.0.2.10 (192.0.2.10), 30 hops max, 60 byte packets\n 1  192.168.1.1  0.512 ms  0.448 ms  0.430 ms\n 2  198.51.100.1  8.901 ms  8.877 ms  8.850 ms\n 3  * * *\n 4  * * *"
+          },
+          "interpretation": "The first two hops answer and nothing answers after 198.51.100.1, so the path stops after hop 2 or probes are filtered there.",
+          "difficulty": "foundation",
+          "risks": []
+        },
+        {
+          "id": "icmp",
+          "title": "Trace with ICMP probes",
+          "scenario": "UDP probes are filtered but ping works.",
+          "command": "traceroute -I -n 192.0.2.10",
+          "tokens": [
+            {
+              "type": "flag",
+              "id": "icmp",
+              "token": "-I",
+              "explanation": "Sends ICMP echo probes."
+            },
+            {
+              "type": "flag",
+              "id": "numeric",
+              "token": "-n",
+              "explanation": "Prints numeric addresses."
+            },
+            {
+              "type": "argument",
+              "id": "address",
+              "token": "192.0.2.10",
+              "explanation": "The destination."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "traceroute to 192.0.2.10 (192.0.2.10), 30 hops max, 60 byte packets\n 1  192.168.1.1  0.512 ms  0.448 ms  0.430 ms\n 2  198.51.100.1  8.901 ms  8.877 ms  8.850 ms\n 3  203.0.113.9  10.214 ms  10.190 ms  10.171 ms\n 4  192.0.2.10  11.802 ms  11.760 ms  11.744 ms"
+          },
+          "interpretation": "With ICMP probes every hop answers and the destination is reached, so routers only filtered the UDP probes.",
+          "difficulty": "intermediate",
+          "risks": [
+            "Requires root privileges."
+          ]
+        },
+        {
+          "id": "tcp",
+          "title": "Trace with TCP probes",
+          "scenario": "UDP probes are filtered, but HTTPS traffic should pass.",
+          "command": "traceroute -T -p 443 192.0.2.10",
+          "tokens": [
+            {
+              "type": "flag",
+              "id": "tcp",
+              "token": "-T",
+              "explanation": "Sends TCP SYN probes."
+            },
+            {
+              "type": "flag",
+              "id": "port",
+              "token": "-p",
+              "explanation": "Sets the probe port."
+            },
+            {
+              "type": "argument",
+              "id": "port",
+              "token": "443",
+              "explanation": "The HTTPS port."
+            },
+            {
+              "type": "argument",
+              "id": "address",
+              "token": "192.0.2.10",
+              "explanation": "The destination."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "traceroute to 192.0.2.10 (192.0.2.10), 30 hops max, 60 byte packets\n 1  192.168.1.1  0.512 ms  0.448 ms  0.430 ms\n 2  198.51.100.1  8.901 ms  8.877 ms  8.850 ms\n 3  203.0.113.9  10.214 ms  10.190 ms  10.171 ms\n 4  192.0.2.10  11.802 ms  11.760 ms  11.744 ms"
+          },
+          "interpretation": "With TCP probes on port 443 the destination is reached, so the earlier stars were UDP filtering, not a broken path.",
+          "difficulty": "advanced",
+          "risks": [
+            "Requires root privileges."
+          ]
+        }
+      ],
+      "pitfalls": [
+        "Rows of * * * are routers that do not answer probes; later hops may still respond.",
+        "-T and -I require root; without it, use tracepath.",
+        "Name resolution of each hop slows the output; add -n."
+      ],
+      "conceptIds": [
+        "linux.when-traceroute"
+      ],
+      "sourceIds": [
+        "linux.traceroute-manual"
+      ],
+      "useCases": [
+        {
+          "situation": "Traffic stops somewhere on the path.",
+          "decision": "Run traceroute -n HOST."
+        },
+        {
+          "situation": "UDP probes are filtered.",
+          "decision": "Run traceroute -T -p PORT HOST as root."
+        },
+        {
+          "situation": "No root privileges are available.",
+          "decision": "Use tracepath -n HOST instead."
+        }
+      ],
+      "exampleCountRationale": "Starter lesson; the examples cover the default UDP trace, an ICMP trace and a TCP trace to a service port."
+    },
+    {
+      "id": "linux.tracepath",
+      "name": "tracepath",
+      "summary": "Trace the path to a host and discover the path MTU.",
+      "synopsis": "tracepath [-n] [-p PORT] HOST",
+      "defaultBehavior": "tracepath sends UDP probes without requiring root and resolves hop names.",
+      "description": "Use tracepath for a quick trace as an unprivileged user and to learn the path MTU.",
+      "platform": "Linux",
+      "version": "iputils 20240905",
+      "flags": [
+        {
+          "id": "numeric",
+          "forms": [
+            "-n"
+          ],
+          "purpose": "Print addresses without resolving names.",
+          "defaultBehavior": "Hop addresses are resolved.",
+          "whenToUse": "When DNS is slow or under suspicion.",
+          "examples": [
+            "tracepath -n 192.0.2.10"
+          ],
+          "interactions": [],
+          "constraints": []
+        }
+      ],
+      "arguments": [
+        {
+          "id": "address",
+          "syntax": "HOST",
+          "format": "An address or name.",
+          "acceptedValues": [],
+          "required": true,
+          "examples": [
+            "192.0.2.10"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "id": "numeric",
+          "title": "Trace as an unprivileged user",
+          "scenario": "The path to a host must be checked without root.",
+          "command": "tracepath -n 192.0.2.10",
+          "tokens": [
+            {
+              "type": "flag",
+              "id": "numeric",
+              "token": "-n",
+              "explanation": "Prints numeric addresses."
+            },
+            {
+              "type": "argument",
+              "id": "address",
+              "token": "192.0.2.10",
+              "explanation": "The destination."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": " 1?: [LOCALHOST]                      pmtu 1500\n 1:  192.168.1.1                      0.498ms\n 2:  198.51.100.1                     8.912ms pmtu 1400\n 3:  192.0.2.10                      11.733ms reached\n     Resume: pmtu 1400 hops 3 back 3"
+          },
+          "interpretation": "The destination is reached in three hops and the path MTU drops to 1400 at hop 2, which can stall large transfers.",
+          "difficulty": "foundation",
+          "risks": []
+        },
+        {
+          "id": "named",
+          "title": "Trace with names",
+          "scenario": "Hop names help identify the provider of each router.",
+          "command": "tracepath example.com",
+          "tokens": [
+            {
+              "type": "argument",
+              "id": "address",
+              "token": "example.com",
+              "explanation": "The destination name."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": " 1:  gateway.example.net                0.498ms\n 2:  edge1.example.net                  8.912ms\n 3:  example.com                      11.733ms reached"
+          },
+          "interpretation": "Names identify the gateway and the provider edge router on the path.",
+          "difficulty": "intermediate",
+          "risks": []
+        },
+        {
+          "id": "unreachable",
+          "title": "Recognize where the path stops",
+          "scenario": "A remote network is unreachable.",
+          "command": "tracepath -n 203.0.113.50",
+          "tokens": [
+            {
+              "type": "flag",
+              "id": "numeric",
+              "token": "-n",
+              "explanation": "Prints numeric addresses."
+            },
+            {
+              "type": "argument",
+              "id": "address",
+              "token": "203.0.113.50",
+              "explanation": "The destination."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": " 1:  192.168.1.1                      0.498ms\n 2:  198.51.100.1                     8.912ms\n 3:  no reply\n 4:  no reply\n     Too many hops: pmtu 1500"
+          },
+          "interpretation": "Replies stop after hop 2, so the fault or filter is beyond 198.51.100.1.",
+          "difficulty": "advanced",
+          "risks": []
+        }
+      ],
+      "pitfalls": [
+        "tracepath offers no TCP or ICMP probes; use traceroute -T when only TCP passes.",
+        "no reply lines may be routers that do not answer; read the following hops.",
+        "Add -n when DNS is slow or under suspicion."
+      ],
+      "conceptIds": [
+        "linux.when-tracepath"
+      ],
+      "sourceIds": [
+        "linux.tracepath-manual"
+      ],
+      "useCases": [
+        {
+          "situation": "No root privileges are available.",
+          "decision": "Run tracepath -n HOST."
+        },
+        {
+          "situation": "Large transfers stall while small requests work.",
+          "decision": "Run tracepath and read pmtu."
+        },
+        {
+          "situation": "The provider of a hop must be identified.",
+          "decision": "Run tracepath HOST without -n."
+        }
+      ],
+      "exampleCountRationale": "Starter lesson; the examples cover a numeric trace, named hops and an unreachable destination."
+    },
+    {
+      "id": "linux.nc",
+      "name": "nc",
+      "summary": "Open TCP or UDP connections and test ports (OpenBSD netcat).",
+      "synopsis": "nc [-z] [-v] [-w TIMEOUT] HOST PORT",
+      "defaultBehavior": "Without -z, nc opens a connection and relays standard input and output.",
+      "description": "Use nc -zv to test whether a TCP port accepts connections, without sending application data. This separates network and firewall problems from application problems.",
+      "platform": "Linux",
+      "version": "netcat-openbsd 1.229",
+      "flags": [
+        {
+          "id": "zero",
+          "forms": [
+            "-z"
+          ],
+          "purpose": "Only test whether the port accepts a connection, sending no data.",
+          "defaultBehavior": "nc opens an interactive connection.",
+          "whenToUse": "For port checks.",
+          "examples": [
+            "nc -zv 192.0.2.10 443"
+          ],
+          "interactions": [],
+          "constraints": []
+        },
+        {
+          "id": "verbose",
+          "forms": [
+            "-v"
+          ],
+          "purpose": "Report the result of the connection.",
+          "defaultBehavior": "A successful check prints nothing.",
+          "whenToUse": "Always with -z, to see succeeded or the error.",
+          "examples": [
+            "nc -zv 192.0.2.10 443"
+          ],
+          "interactions": [],
+          "constraints": []
+        },
+        {
+          "id": "wait",
+          "forms": [
+            "-w"
+          ],
+          "purpose": "Give up after TIMEOUT seconds.",
+          "defaultBehavior": "nc waits for the system TCP timeout.",
+          "whenToUse": "When a filtered port would make nc hang.",
+          "examples": [
+            "nc -zv -w 3 192.0.2.10 443"
+          ],
+          "interactions": [],
+          "constraints": [],
+          "argumentId": "seconds"
+        }
+      ],
+      "arguments": [
+        {
+          "id": "address",
+          "syntax": "HOST",
+          "format": "An address or name.",
+          "acceptedValues": [],
+          "required": true,
+          "examples": [
+            "192.0.2.10"
+          ]
+        },
+        {
+          "id": "port",
+          "syntax": "PORT",
+          "format": "A port number or range.",
+          "acceptedValues": [],
+          "required": true,
+          "examples": [
+            "443"
+          ]
+        },
+        {
+          "id": "seconds",
+          "syntax": "TIMEOUT",
+          "format": "Seconds before giving up.",
+          "acceptedValues": [],
+          "required": false,
+          "examples": [
+            "3"
+          ],
+          "units": "seconds"
+        }
+      ],
+      "examples": [
+        {
+          "id": "open",
+          "title": "Test an open port",
+          "scenario": "A web service must accept connections on 443.",
+          "command": "nc -zv 192.0.2.10 443",
+          "tokens": [
+            {
+              "type": "flag",
+              "id": "zero",
+              "token": "-z",
+              "explanation": "Tests without sending data."
+            },
+            {
+              "type": "flag",
+              "id": "verbose",
+              "token": "-v",
+              "explanation": "Prints the result."
+            },
+            {
+              "type": "argument",
+              "id": "address",
+              "token": "192.0.2.10",
+              "explanation": "The host."
+            },
+            {
+              "type": "argument",
+              "id": "port",
+              "token": "443",
+              "explanation": "The HTTPS port."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "Connection to 192.0.2.10 443 port [tcp/https] succeeded!"
+          },
+          "interpretation": "Port 443 accepts connections; any remaining failure is in TLS or the application.",
+          "difficulty": "foundation",
+          "risks": []
+        },
+        {
+          "id": "refused",
+          "title": "Recognize a closed port",
+          "scenario": "A database client cannot connect.",
+          "command": "nc -zv 192.0.2.10 5432",
+          "tokens": [
+            {
+              "type": "flag",
+              "id": "zero",
+              "token": "-z",
+              "explanation": "Tests without sending data."
+            },
+            {
+              "type": "flag",
+              "id": "verbose",
+              "token": "-v",
+              "explanation": "Prints the result."
+            },
+            {
+              "type": "argument",
+              "id": "address",
+              "token": "192.0.2.10",
+              "explanation": "The host."
+            },
+            {
+              "type": "argument",
+              "id": "port",
+              "token": "5432",
+              "explanation": "The PostgreSQL port."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "nc: connect to 192.0.2.10 port 5432 (tcp) failed: Connection refused"
+          },
+          "interpretation": "Refused means the host answered but nothing listens on 5432; check the service and its bind address.",
+          "difficulty": "intermediate",
+          "risks": []
+        },
+        {
+          "id": "timeout",
+          "title": "Recognize a filtered port",
+          "scenario": "A connection hangs instead of failing.",
+          "command": "nc -zv -w 3 192.0.2.10 8443",
+          "tokens": [
+            {
+              "type": "flag",
+              "id": "zero",
+              "token": "-z",
+              "explanation": "Tests without sending data."
+            },
+            {
+              "type": "flag",
+              "id": "verbose",
+              "token": "-v",
+              "explanation": "Prints the result."
+            },
+            {
+              "type": "flag",
+              "id": "wait",
+              "token": "-w",
+              "explanation": "Sets a timeout."
+            },
+            {
+              "type": "argument",
+              "id": "seconds",
+              "token": "3",
+              "explanation": "Three seconds."
+            },
+            {
+              "type": "argument",
+              "id": "address",
+              "token": "192.0.2.10",
+              "explanation": "The host."
+            },
+            {
+              "type": "argument",
+              "id": "port",
+              "token": "8443",
+              "explanation": "The port to test."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "nc: connect to 192.0.2.10 port 8443 (tcp) timed out: Operation now in progress"
+          },
+          "interpretation": "A timeout means no answer at all, typically a firewall dropping packets, not a missing listener.",
+          "difficulty": "advanced",
+          "risks": []
+        }
+      ],
+      "pitfalls": [
+        "This lesson documents OpenBSD netcat (netcat-openbsd, the default on Debian and Ubuntu); netcat-traditional and ncat differ in options such as -q and -k.",
+        "Without -v, a successful -z check prints nothing.",
+        "Without -w, a filtered port can make nc wait for a long time."
+      ],
+      "conceptIds": [
+        "linux.when-nc"
+      ],
+      "sourceIds": [
+        "linux.nc-manual"
+      ],
+      "useCases": [
+        {
+          "situation": "A service is unreachable but the host answers ping.",
+          "decision": "Run nc -zv HOST PORT."
+        },
+        {
+          "situation": "A connection hangs.",
+          "decision": "Run nc -zv -w 3 HOST PORT and distinguish refused from timed out."
+        },
+        {
+          "situation": "A firewall rule was changed.",
+          "decision": "Run nc -zv HOST PORT from both sides of the firewall."
+        }
+      ],
+      "exampleCountRationale": "Starter lesson; nc is taught only as a port tester, with open, refused and filtered outcomes."
+    },
+    {
+      "id": "linux.curl",
+      "name": "curl",
+      "summary": "Transfer data from or to a URL.",
+      "synopsis": "curl [OPTION...] URL",
+      "defaultBehavior": "Without options, curl sends a GET request and prints the response body.",
+      "description": "Use curl to test the application layer of a web service: status code, headers, redirects and TLS. Use it after the name, route and port are known to work.",
+      "platform": "Linux",
+      "version": "curl 8.14.1",
+      "flags": [
+        {
+          "id": "head",
+          "forms": [
+            "-I",
+            "--head"
+          ],
+          "purpose": "Fetch only the response headers.",
+          "defaultBehavior": "The body is printed.",
+          "whenToUse": "To read the status and headers quickly.",
+          "examples": [
+            "curl -I https://example.com"
+          ],
+          "interactions": [],
+          "constraints": []
+        },
+        {
+          "id": "verbose",
+          "forms": [
+            "-v",
+            "--verbose"
+          ],
+          "purpose": "Print the connection, TLS handshake and request and response headers.",
+          "defaultBehavior": "Only the body is printed.",
+          "whenToUse": "When the cause of a failure must be seen.",
+          "examples": [
+            "curl -v https://example.com"
+          ],
+          "interactions": [],
+          "constraints": []
+        },
+        {
+          "id": "silent",
+          "forms": [
+            "-s",
+            "--silent"
+          ],
+          "purpose": "Hide the progress meter and errors.",
+          "defaultBehavior": "A progress meter is shown.",
+          "whenToUse": "In scripts.",
+          "examples": [
+            "curl -s -o /dev/null -w \"%{http_code}\" https://example.com"
+          ],
+          "interactions": [],
+          "constraints": []
+        },
+        {
+          "id": "output",
+          "forms": [
+            "-o",
+            "--output"
+          ],
+          "purpose": "Write the body to a file.",
+          "defaultBehavior": "The body is printed.",
+          "whenToUse": "With /dev/null, to discard the body.",
+          "examples": [
+            "curl -s -o /dev/null -w \"%{http_code}\" https://example.com"
+          ],
+          "interactions": [],
+          "constraints": [],
+          "argumentId": "file"
+        },
+        {
+          "id": "write-out",
+          "forms": [
+            "-w",
+            "--write-out"
+          ],
+          "purpose": "Print selected variables after the transfer.",
+          "defaultBehavior": "Nothing extra is printed.",
+          "whenToUse": "To print only the status code or timings.",
+          "examples": [
+            "curl -s -o /dev/null -w \"%{http_code}\" https://example.com"
+          ],
+          "interactions": [],
+          "constraints": [],
+          "argumentId": "format"
+        }
+      ],
+      "arguments": [
+        {
+          "id": "url",
+          "syntax": "URL",
+          "format": "The address to request, including the scheme.",
+          "acceptedValues": [],
+          "required": true,
+          "examples": [
+            "https://example.com"
+          ]
+        },
+        {
+          "id": "file",
+          "syntax": "FILE",
+          "format": "An output path.",
+          "acceptedValues": [],
+          "required": false,
+          "examples": [
+            "/dev/null"
+          ]
+        },
+        {
+          "id": "format",
+          "syntax": "\"FORMAT\"",
+          "format": "A format string with %{variable} placeholders.",
+          "acceptedValues": [],
+          "required": false,
+          "examples": [
+            "\"%{http_code}\""
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "id": "head",
+          "title": "Read the status and headers",
+          "scenario": "A web page returns errors.",
+          "command": "curl -I https://example.com",
+          "tokens": [
+            {
+              "type": "flag",
+              "id": "head",
+              "token": "-I",
+              "explanation": "Fetches only the headers."
+            },
+            {
+              "type": "argument",
+              "id": "url",
+              "token": "https://example.com",
+              "explanation": "The endpoint."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "HTTP/2 503\ncontent-type: text/html\nretry-after: 30"
+          },
+          "interpretation": "The server answers with 503, so name, route, port and TLS work and the application is unavailable.",
+          "difficulty": "foundation",
+          "risks": []
+        },
+        {
+          "id": "verbose",
+          "title": "Show the connection and handshake",
+          "scenario": "A request fails and the stage of the failure is unknown.",
+          "command": "curl -v https://example.com",
+          "tokens": [
+            {
+              "type": "flag",
+              "id": "verbose",
+              "token": "-v",
+              "explanation": "Prints connection details."
+            },
+            {
+              "type": "argument",
+              "id": "url",
+              "token": "https://example.com",
+              "explanation": "The endpoint."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "*   Trying 192.0.2.10:443...\n* Connected to example.com (192.0.2.10) port 443\n* SSL certificate problem: certificate has expired\ncurl: (60) SSL certificate problem: certificate has expired"
+          },
+          "interpretation": "The TCP connection succeeds and TLS fails on an expired certificate; renew the certificate.",
+          "difficulty": "intermediate",
+          "risks": []
+        },
+        {
+          "id": "code",
+          "title": "Print only the status code",
+          "scenario": "A script must check a health endpoint.",
+          "command": "curl -s -o /dev/null -w \"%{http_code}\" https://example.com",
+          "tokens": [
+            {
+              "type": "flag",
+              "id": "silent",
+              "token": "-s",
+              "explanation": "Hides the progress meter."
+            },
+            {
+              "type": "flag",
+              "id": "output",
+              "token": "-o",
+              "explanation": "Redirects the body."
+            },
+            {
+              "type": "argument",
+              "id": "file",
+              "token": "/dev/null",
+              "explanation": "Discards the body."
+            },
+            {
+              "type": "flag",
+              "id": "write-out",
+              "token": "-w",
+              "explanation": "Prints a variable after the transfer."
+            },
+            {
+              "type": "argument",
+              "id": "format",
+              "token": "\"%{http_code}\"",
+              "explanation": "The HTTP status code."
+            },
+            {
+              "type": "argument",
+              "id": "url",
+              "token": "https://example.com",
+              "explanation": "The endpoint."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "200"
+          },
+          "interpretation": "The endpoint returns 200, which a script can compare directly.",
+          "difficulty": "advanced",
+          "risks": []
+        }
+      ],
+      "pitfalls": [
+        "Connection errors such as code 7 are network or port problems; HTTP statuses are application results.",
+        "Include the scheme; curl example.com uses HTTP, not HTTPS.",
+        "-k disables certificate verification and hides real TLS problems; avoid it in diagnosis."
+      ],
+      "conceptIds": [
+        "linux.when-curl"
+      ],
+      "sourceIds": [
+        "linux.curl-manual"
+      ],
+      "useCases": [
+        {
+          "situation": "A web endpoint returns errors.",
+          "decision": "Run curl -I URL and read the status."
+        },
+        {
+          "situation": "The failure stage is unknown.",
+          "decision": "Run curl -v URL and read where it stops."
+        },
+        {
+          "situation": "A script must check a service.",
+          "decision": "Print only the status code with -s -o /dev/null -w."
+        }
+      ],
+      "exampleCountRationale": "Starter lesson; the examples cover headers, verbose diagnosis and a status-only check."
     }
   ],
   "exercises": [
@@ -6425,6 +7632,204 @@
         "alternatives": [],
         "normalization": "trim"
       }
+    },
+    {
+      "difficulty": "foundation",
+      "learningIds": [
+        "linux.path-ports"
+      ],
+      "executionMode": "simulated",
+      "hints": [],
+      "id": "linux.recall-ping-count",
+      "type": "command-recall",
+      "prompt": "Using ping, send exactly 4 echo requests to 192.0.2.10 and stop.",
+      "competencyIds": [
+        "linux.test-reachability"
+      ],
+      "explanation": "-c limits the number of requests so that ping prints its loss and latency summary.",
+      "answer": {
+        "canonical": "ping -c 4 192.0.2.10",
+        "alternatives": [
+          "ping -c4 192.0.2.10",
+          "ping 192.0.2.10 -c 4",
+          "ping -n -c 4 192.0.2.10"
+        ],
+        "normalization": "trim"
+      }
+    },
+    {
+      "difficulty": "foundation",
+      "learningIds": [
+        "linux.path-ports"
+      ],
+      "executionMode": "simulated",
+      "hints": [],
+      "id": "linux.practice-tracepath",
+      "type": "guided-typing",
+      "prompt": "Practice an unprivileged path trace by entering tracepath -n 192.0.2.10.",
+      "competencyIds": [
+        "linux.trace-path"
+      ],
+      "explanation": "tracepath needs no root and reports the path MTU; -n skips name resolution.",
+      "answer": {
+        "canonical": "tracepath -n 192.0.2.10",
+        "alternatives": [
+          "tracepath 192.0.2.10"
+        ],
+        "normalization": "trim"
+      }
+    },
+    {
+      "difficulty": "intermediate",
+      "learningIds": [
+        "linux.path-ports"
+      ],
+      "executionMode": "simulated",
+      "hints": [],
+      "id": "linux.recall-traceroute-tcp",
+      "type": "flag-recall",
+      "prompt": "Complete the command so that traceroute sends TCP SYN probes to port 443: traceroute ____ -p 443 192.0.2.10",
+      "competencyIds": [
+        "linux.trace-path"
+      ],
+      "explanation": "-T selects TCP SYN probes, which pass firewalls that only allow the service port; it requires root.",
+      "answer": {
+        "canonical": "-T",
+        "alternatives": [
+          "--tcp"
+        ],
+        "normalization": "trim"
+      }
+    },
+    {
+      "difficulty": "foundation",
+      "learningIds": [
+        "linux.path-ports"
+      ],
+      "executionMode": "simulated",
+      "hints": [],
+      "id": "linux.recall-nc-port",
+      "type": "command-recall",
+      "prompt": "Using nc, test whether TCP port 443 on 192.0.2.10 accepts connections, without sending data, and print the result.",
+      "competencyIds": [
+        "linux.test-tcp-port"
+      ],
+      "explanation": "-z only tests the connection and -v prints succeeded or the error.",
+      "answer": {
+        "canonical": "nc -zv 192.0.2.10 443",
+        "alternatives": [
+          "nc -vz 192.0.2.10 443",
+          "nc -z -v 192.0.2.10 443",
+          "nc -v -z 192.0.2.10 443"
+        ],
+        "normalization": "trim"
+      }
+    },
+    {
+      "difficulty": "intermediate",
+      "learningIds": [
+        "linux.path-ports"
+      ],
+      "executionMode": "simulated",
+      "hints": [],
+      "id": "linux.fill-nc-timeout",
+      "type": "fill-argument",
+      "prompt": "Complete this template by supplying only the timeout: nc -zv -w ____ 192.0.2.10 8443. Give up after 3 seconds.",
+      "competencyIds": [
+        "linux.test-tcp-port"
+      ],
+      "explanation": "-w sets the number of seconds before nc gives up on a port that does not answer.",
+      "answer": {
+        "canonical": "3",
+        "alternatives": [],
+        "normalization": "trim"
+      }
+    },
+    {
+      "difficulty": "intermediate",
+      "learningIds": [
+        "linux.path-ports"
+      ],
+      "executionMode": "simulated",
+      "hints": [],
+      "id": "linux.interpret-ping-port",
+      "type": "output-interpretation",
+      "prompt": "What do these results show about the PostgreSQL service on 192.0.2.10?",
+      "competencyIds": [
+        "linux.test-tcp-port"
+      ],
+      "explanation": "ping succeeds, so the host is reachable; Connection refused means the host answered for port 5432 but no process listens there. A firewall drop would time out instead.",
+      "answer": {
+        "kind": "choice",
+        "options": [
+          {
+            "id": "down",
+            "text": "The host is down"
+          },
+          {
+            "id": "filtered",
+            "text": "A firewall drops packets to port 5432"
+          },
+          {
+            "id": "nolistener",
+            "text": "The host is reachable but nothing listens on port 5432"
+          },
+          {
+            "id": "auth",
+            "text": "PostgreSQL rejects the credentials"
+          }
+        ],
+        "correctOptionId": "nolistener"
+      },
+      "observation": "Simulated output\n$ ping -c 2 192.0.2.10\n2 packets transmitted, 2 received, 0% packet loss, time 1001ms\n$ nc -zv -w 3 192.0.2.10 5432\nnc: connect to 192.0.2.10 port 5432 (tcp) failed: Connection refused"
+    },
+    {
+      "difficulty": "foundation",
+      "learningIds": [
+        "linux.path-ports"
+      ],
+      "executionMode": "simulated",
+      "hints": [],
+      "id": "linux.recall-curl-head",
+      "type": "command-recall",
+      "prompt": "Using curl, fetch only the response headers of https://example.com.",
+      "competencyIds": [
+        "linux.test-http"
+      ],
+      "explanation": "-I sends a HEAD request and prints the status line and headers.",
+      "answer": {
+        "canonical": "curl -I https://example.com",
+        "alternatives": [
+          "curl --head https://example.com",
+          "curl -sI https://example.com",
+          "curl -Is https://example.com",
+          "curl -s -I https://example.com",
+          "curl -I -s https://example.com"
+        ],
+        "normalization": "trim"
+      }
+    },
+    {
+      "difficulty": "intermediate",
+      "learningIds": [
+        "linux.path-ports"
+      ],
+      "executionMode": "simulated",
+      "hints": [],
+      "id": "linux.recall-curl-verbose",
+      "type": "command-recall",
+      "prompt": "Using curl, request https://example.com and show the connection, TLS handshake and headers to find where it fails.",
+      "competencyIds": [
+        "linux.test-http"
+      ],
+      "explanation": "-v prints each stage of the request, so the failing stage is visible.",
+      "answer": {
+        "canonical": "curl -v https://example.com",
+        "alternatives": [
+          "curl --verbose https://example.com"
+        ],
+        "normalization": "trim"
+      }
     }
   ],
   "procedures": [
@@ -7455,6 +8860,184 @@
         {
           "type": "practice",
           "exerciseId": "linux.recall-resolvectl-query"
+        }
+      ]
+    },
+    {
+      "id": "linux.path-ports",
+      "title": "Path and ports",
+      "moduleId": "linux.networking",
+      "position": 3,
+      "difficulty": "foundation",
+      "estimatedMinutes": 20,
+      "objectives": [
+        "Test whether a host answers.",
+        "Locate the hop where a path stops.",
+        "Determine whether a TCP port accepts connections.",
+        "Read the HTTP status and TLS result of a web endpoint."
+      ],
+      "prerequisiteIds": [],
+      "competencyIds": [
+        "linux.test-reachability",
+        "linux.trace-path",
+        "linux.test-tcp-port",
+        "linux.test-http"
+      ],
+      "conceptIds": [
+        "linux.when-ping",
+        "linux.when-traceroute",
+        "linux.when-tracepath",
+        "linux.when-nc",
+        "linux.when-curl"
+      ],
+      "commandIds": [
+        "linux.ping",
+        "linux.traceroute",
+        "linux.tracepath",
+        "linux.nc",
+        "linux.curl"
+      ],
+      "exerciseIds": [
+        "linux.recall-ping-count",
+        "linux.practice-tracepath",
+        "linux.recall-traceroute-tcp",
+        "linux.recall-nc-port",
+        "linux.fill-nc-timeout",
+        "linux.interpret-ping-port",
+        "linux.recall-curl-head",
+        "linux.recall-curl-verbose"
+      ],
+      "sections": [
+        {
+          "type": "text",
+          "text": "Each tool answers one question: ping whether the host answers, traceroute and tracepath where the path stops, nc whether the port accepts connections, and curl what the application returns. Terminal results in this lesson are simulated excerpts."
+        },
+        {
+          "type": "concept",
+          "conceptId": "linux.when-ping"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.ping",
+          "exampleId": "count"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.recall-ping-count"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.ping",
+          "exampleId": "loss"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.ping",
+          "exampleId": "timeout"
+        },
+        {
+          "type": "concept",
+          "conceptId": "linux.when-tracepath"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.tracepath",
+          "exampleId": "numeric"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.practice-tracepath"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.tracepath",
+          "exampleId": "named"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.tracepath",
+          "exampleId": "unreachable"
+        },
+        {
+          "type": "concept",
+          "conceptId": "linux.when-traceroute"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.traceroute",
+          "exampleId": "numeric"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.traceroute",
+          "exampleId": "icmp"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.traceroute",
+          "exampleId": "tcp"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.recall-traceroute-tcp"
+        },
+        {
+          "type": "concept",
+          "conceptId": "linux.when-nc"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.nc",
+          "exampleId": "open"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.recall-nc-port"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.nc",
+          "exampleId": "refused"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.nc",
+          "exampleId": "timeout"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.fill-nc-timeout"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.interpret-ping-port"
+        },
+        {
+          "type": "concept",
+          "conceptId": "linux.when-curl"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.curl",
+          "exampleId": "head"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.recall-curl-head"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.curl",
+          "exampleId": "verbose"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.recall-curl-verbose"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.curl",
+          "exampleId": "code"
         }
       ]
     }

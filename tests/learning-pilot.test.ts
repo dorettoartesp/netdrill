@@ -22,7 +22,7 @@ function readPilot() {
 it('validates the pilot structurally, semantically and editorially', () => {
   const pilot = readPilot();
   expect(pilot.modules).toHaveLength(3);
-  expect(pilot.lessons).toHaveLength(7);
+  expect(pilot.lessons).toHaveLength(8);
   expect(validateReferences(pilot, new Map())).toEqual([]);
   expect(auditLearningPack(pilot)).toEqual([]);
 });
@@ -270,7 +270,7 @@ it('adds the DNS resolution lesson with a when-to-use concept per tool', () => {
     competencyIds: ['linux.query-dns-record', 'linux.query-specific-resolver', 'linux.inspect-system-resolver'],
     commandIds: ['linux.dig', 'linux.nslookup', 'linux.resolvectl'],
   });
-  expect(pack.modules.find(({ id }) => id === 'linux.networking')?.lessonIds)
+  expect(pack.modules.find(({ id }) => id === 'linux.networking')?.lessonIds.slice(0, 3))
     .toEqual(['linux.socket-inspection', 'linux.addresses-routes', 'linux.dns-resolution']);
   for (const id of ['linux.when-dig', 'linux.when-nslookup', 'linux.when-resolvectl']) {
     expect(pack.concepts.find((concept) => concept.id === id)?.explanation).toBeTruthy();
@@ -279,6 +279,25 @@ it('adds the DNS resolution lesson with a when-to-use concept per tool', () => {
     'linux.recall-dig-short': ['dig +short example.com', 'dig example.com +short'],
     'linux.recall-dig-server': ['dig @192.0.2.53 example.com', 'dig example.com @192.0.2.53'],
     'linux.recall-dig-mx': ['dig MX example.com', 'dig example.com MX', 'dig -t MX example.com'],
+  });
+});
+
+it('adds the path and ports lesson', () => {
+  const { pack } = expectTypedLesson('linux.path-ports', {
+    moduleId: 'linux.networking', position: 3, difficulty: 'foundation', prerequisiteIds: [],
+    competencyIds: ['linux.test-reachability', 'linux.trace-path', 'linux.test-tcp-port', 'linux.test-http'],
+    commandIds: ['linux.ping', 'linux.traceroute', 'linux.tracepath', 'linux.nc', 'linux.curl'],
+  });
+  for (const id of ['linux.when-ping', 'linux.when-traceroute', 'linux.when-tracepath', 'linux.when-nc', 'linux.when-curl']) {
+    expect(pack.concepts.find((concept) => concept.id === id)?.explanation).toBeTruthy();
+  }
+  expect(pack.concepts.find(({ id }) => id === 'linux.when-traceroute')?.explanation).toContain('tracert');
+  expect(pack.commands.find(({ id }) => id === 'linux.nc')?.pitfalls.join(' ')).toContain('OpenBSD');
+  expectAccepted({
+    'linux.recall-nc-port': ['nc -zv 192.0.2.10 443', 'nc -vz 192.0.2.10 443', 'nc -z -v 192.0.2.10 443'],
+    'linux.recall-ping-count': ['ping -c 4 192.0.2.10', 'ping -c4 192.0.2.10'],
+    'linux.recall-curl-head': ['curl -I https://example.com', 'curl --head https://example.com'],
+    'linux.recall-curl-verbose': ['curl -v https://example.com', 'curl --verbose https://example.com'],
   });
 });
 
