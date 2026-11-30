@@ -13,7 +13,8 @@
       "position": 0,
       "lessonIds": [
         "linux.socket-inspection",
-        "linux.addresses-routes"
+        "linux.addresses-routes",
+        "linux.dns-resolution"
       ]
     },
     {
@@ -151,6 +152,24 @@
       "id": "linux.read-memory",
       "title": "Read memory usage",
       "outcome": "Read the memory available to applications and the use of swap.",
+      "prerequisiteIds": []
+    },
+    {
+      "id": "linux.query-dns-record",
+      "title": "Query a DNS record",
+      "outcome": "Query a name for a given record type and read the status and answer section.",
+      "prerequisiteIds": []
+    },
+    {
+      "id": "linux.query-specific-resolver",
+      "title": "Query a specific resolver",
+      "outcome": "Send a query to a chosen DNS server to compare its answer with the system resolver.",
+      "prerequisiteIds": []
+    },
+    {
+      "id": "linux.inspect-system-resolver",
+      "title": "Inspect the system resolver",
+      "outcome": "Determine which DNS servers the host uses and how the system itself resolves a name.",
       "prerequisiteIds": []
     }
   ],
@@ -322,6 +341,56 @@
       "sourceIds": [
         "linux.free-manual"
       ]
+    },
+    {
+      "id": "linux.when-dig",
+      "title": "When to use dig",
+      "explanation": "Use dig when the DNS answer itself must be examined: the response status, the record type, the TTL or the server that answered. dig sends the query to the servers in /etc/resolv.conf, or to the server given with @, and does not use /etc/hosts or per-interface resolver settings.",
+      "example": "dig @192.0.2.53 example.com shows exactly what the server 192.0.2.53 answers for example.com.",
+      "misconceptions": [
+        "dig succeeding does not prove that applications resolve the name; they use the system resolver, which may also read /etc/hosts.",
+        "Without @server, dig queries the servers in /etc/resolv.conf, which may be a local stub such as 127.0.0.53."
+      ],
+      "sourceIds": [
+        "linux.dig-manual"
+      ]
+    },
+    {
+      "id": "linux.when-nslookup",
+      "title": "When to use nslookup",
+      "explanation": "Use nslookup for a quick lookup when the same command must also work on Windows, or when only the resulting address matters. Its output is terse and omits the status and flags that dig prints, so prefer dig for diagnosis on Linux.",
+      "example": "nslookup example.com 192.0.2.53 prints the address that 192.0.2.53 returns, on Linux and on Windows alike.",
+      "misconceptions": [
+        "nslookup output does not show the response flags or TTL needed to diagnose caching or authority problems."
+      ],
+      "sourceIds": [
+        "linux.nslookup-manual"
+      ]
+    },
+    {
+      "id": "linux.when-resolvectl",
+      "title": "When to use resolvectl",
+      "explanation": "Use resolvectl on hosts that run systemd-resolved to learn which DNS servers each interface uses (resolvectl status) and how the system resolver, which applications use, answers a name (resolvectl query). It reflects per-link servers, search domains and /etc/hosts.",
+      "example": "resolvectl status eth0 shows that eth0 sends queries to 192.0.2.53; resolvectl query example.com shows the answer applications receive.",
+      "misconceptions": [
+        "resolvectl requires systemd-resolved; on hosts without it, the command fails and /etc/resolv.conf is authoritative.",
+        "resolvectl does not query an arbitrary server; use dig @server for that."
+      ],
+      "sourceIds": [
+        "linux.resolvectl-manual"
+      ]
+    },
+    {
+      "id": "linux.dns-status",
+      "title": "DNS response status",
+      "explanation": "Every DNS response carries a status. NOERROR with an answer means the record exists. NXDOMAIN means the name does not exist. NOERROR without an answer means the name exists but has no record of the requested type. SERVFAIL means the resolver could not obtain an answer.",
+      "example": "status: NXDOMAIN for api.example.com means the name is not published, so the fault is in the DNS zone, not in the network.",
+      "misconceptions": [
+        "A timeout is not a DNS status; it means no server replied, which points to the network or the resolver address."
+      ],
+      "sourceIds": [
+        "linux.dig-manual"
+      ]
     }
   ],
   "sources": [
@@ -442,6 +511,30 @@
       "title": "procps-ng free(1)",
       "url": "https://gitlab.com/procps-ng/procps/-/blob/v4.0.4/man/free.1",
       "version": "procps-ng 4.0.4",
+      "platform": "Linux",
+      "verifiedOn": "2026-11-30"
+    },
+    {
+      "id": "linux.dig-manual",
+      "title": "BIND 9 dig(1)",
+      "url": "https://bind9.readthedocs.io/en/v9.20.0/manpages.html#dig-dns-lookup-utility",
+      "version": "BIND 9.20.30",
+      "platform": "Linux",
+      "verifiedOn": "2026-11-30"
+    },
+    {
+      "id": "linux.nslookup-manual",
+      "title": "BIND 9 nslookup(1)",
+      "url": "https://bind9.readthedocs.io/en/v9.20.0/manpages.html#nslookup-query-internet-name-servers-interactively",
+      "version": "BIND 9.20.30",
+      "platform": "Linux",
+      "verifiedOn": "2026-11-30"
+    },
+    {
+      "id": "linux.resolvectl-manual",
+      "title": "systemd resolvectl(1)",
+      "url": "https://www.freedesktop.org/software/systemd/man/257/resolvectl.html",
+      "version": "systemd 257.13",
       "platform": "Linux",
       "verifiedOn": "2026-11-30"
     }
@@ -4309,6 +4402,577 @@
         }
       ],
       "exampleCountRationale": "Starter lesson; the examples cover readable, exact and repeated reports."
+    },
+    {
+      "id": "linux.dig",
+      "name": "dig",
+      "summary": "Query DNS servers and print the full response.",
+      "synopsis": "dig [@server] [-t TYPE] [-x ADDR] NAME [TYPE] [+QUERYOPT...]",
+      "defaultBehavior": "Without a type, dig queries the A record of the name, using the servers in /etc/resolv.conf.",
+      "description": "Use dig to examine a DNS answer in detail: status, flags, record type, TTL and the server that replied. Query a specific server with @ to compare it with the system resolver.",
+      "platform": "Linux",
+      "version": "BIND 9.20.30",
+      "flags": [
+        {
+          "id": "type",
+          "forms": [
+            "-t"
+          ],
+          "purpose": "Select the record type.",
+          "defaultBehavior": "The A record is queried.",
+          "whenToUse": "For MX, AAAA, TXT, NS or CNAME records; the type may also be given after the name.",
+          "examples": [
+            "dig -t MX example.com"
+          ],
+          "interactions": [],
+          "constraints": [],
+          "argumentId": "rtype"
+        },
+        {
+          "id": "reverse",
+          "forms": [
+            "-x"
+          ],
+          "purpose": "Perform a reverse lookup of an address.",
+          "defaultBehavior": "A forward lookup of a name.",
+          "whenToUse": "To learn the name published for an IP address.",
+          "examples": [
+            "dig -x 192.0.2.10"
+          ],
+          "interactions": [],
+          "constraints": [],
+          "argumentId": "address"
+        },
+        {
+          "id": "short",
+          "forms": [
+            "+short"
+          ],
+          "purpose": "Print only the answer data.",
+          "defaultBehavior": "The full response with every section.",
+          "whenToUse": "When only the resulting value matters.",
+          "examples": [
+            "dig +short example.com"
+          ],
+          "interactions": [],
+          "constraints": []
+        }
+      ],
+      "arguments": [
+        {
+          "id": "server",
+          "syntax": "@SERVER",
+          "format": "The address or name of the DNS server to query, prefixed with @.",
+          "acceptedValues": [],
+          "required": false,
+          "examples": [
+            "@192.0.2.53"
+          ]
+        },
+        {
+          "id": "name",
+          "syntax": "NAME",
+          "format": "The domain name to look up.",
+          "acceptedValues": [],
+          "required": true,
+          "examples": [
+            "example.com"
+          ]
+        },
+        {
+          "id": "rtype",
+          "syntax": "TYPE",
+          "format": "A DNS record type.",
+          "acceptedValues": [
+            "A",
+            "AAAA",
+            "MX",
+            "TXT",
+            "NS",
+            "CNAME",
+            "SOA",
+            "PTR"
+          ],
+          "required": false,
+          "examples": [
+            "MX",
+            "AAAA"
+          ]
+        },
+        {
+          "id": "address",
+          "syntax": "ADDR",
+          "format": "An IPv4 or IPv6 address.",
+          "acceptedValues": [],
+          "required": false,
+          "examples": [
+            "192.0.2.10"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "id": "basic",
+          "title": "Look up a name",
+          "scenario": "A web application cannot reach example.com.",
+          "command": "dig example.com",
+          "tokens": [
+            {
+              "type": "argument",
+              "id": "name",
+              "token": "example.com",
+              "explanation": "The name to resolve."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "; <<>> DiG 9.20.30-1~deb13u1-Debian <<>> example.com\n;; Got answer:\n;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 10547\n;; flags: qr rd ra; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 1\n\n;; QUESTION SECTION:\n;example.com.\t\t\tIN\tA\n\n;; ANSWER SECTION:\nexample.com.\t\t300\tIN\tA\t192.0.2.10\n\n;; Query time: 4 msec\n;; SERVER: 127.0.0.53#53(127.0.0.53) (UDP)"
+          },
+          "interpretation": "status: NOERROR and one A record mean the name resolves to 192.0.2.10; SERVER shows that the local stub 127.0.0.53 answered.",
+          "difficulty": "foundation",
+          "risks": []
+        },
+        {
+          "id": "short",
+          "title": "Print only the answer",
+          "scenario": "Only the address of a name is needed.",
+          "command": "dig +short example.com",
+          "tokens": [
+            {
+              "type": "flag",
+              "id": "short",
+              "token": "+short",
+              "explanation": "Prints only the answer data."
+            },
+            {
+              "type": "argument",
+              "id": "name",
+              "token": "example.com",
+              "explanation": "The name to resolve."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "192.0.2.10"
+          },
+          "interpretation": "The single line is the A record, without headers or sections.",
+          "difficulty": "foundation",
+          "risks": []
+        },
+        {
+          "id": "mx",
+          "title": "Query another record type",
+          "scenario": "Mail for example.com is not delivered.",
+          "command": "dig MX example.com",
+          "tokens": [
+            {
+              "type": "argument",
+              "id": "rtype",
+              "token": "MX",
+              "explanation": "Queries the mail exchanger records."
+            },
+            {
+              "type": "argument",
+              "id": "name",
+              "token": "example.com",
+              "explanation": "The domain."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": ";; ANSWER SECTION:\nexample.com.\t\t300\tIN\tMX\t10 mail.example.com."
+          },
+          "interpretation": "Mail for example.com is delivered to mail.example.com with preference 10.",
+          "difficulty": "intermediate",
+          "risks": []
+        },
+        {
+          "id": "server",
+          "title": "Ask a specific server",
+          "scenario": "The local resolver may return a stale answer.",
+          "command": "dig @192.0.2.53 example.com",
+          "tokens": [
+            {
+              "type": "argument",
+              "id": "server",
+              "token": "@192.0.2.53",
+              "explanation": "Sends the query to 192.0.2.53 instead of the system servers."
+            },
+            {
+              "type": "argument",
+              "id": "name",
+              "token": "example.com",
+              "explanation": "The name to resolve."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": ";; ANSWER SECTION:\nexample.com.\t\t300\tIN\tA\t192.0.2.10\n\n;; SERVER: 192.0.2.53#53(192.0.2.53) (UDP)"
+          },
+          "interpretation": "The SERVER line confirms that 192.0.2.53 answered; compare its record with the answer of the system resolver.",
+          "difficulty": "intermediate",
+          "risks": []
+        },
+        {
+          "id": "nxdomain",
+          "title": "Recognize a missing name",
+          "scenario": "A new service name does not resolve.",
+          "command": "dig api.example.com",
+          "tokens": [
+            {
+              "type": "argument",
+              "id": "name",
+              "token": "api.example.com",
+              "explanation": "The name to resolve."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "; <<>> DiG 9.20.30-1~deb13u1-Debian <<>> api.example.com\n;; Got answer:\n;; ->>HEADER<<- opcode: QUERY, status: NXDOMAIN, id: 4412\n;; flags: qr rd ra; QUERY: 1, ANSWER: 0, AUTHORITY: 1, ADDITIONAL: 1\n\n;; QUESTION SECTION:\n;api.example.com.\t\tIN\tA\n\n;; SERVER: 127.0.0.53#53(127.0.0.53) (UDP)"
+          },
+          "interpretation": "status: NXDOMAIN with no answer means the name is not published; fix the DNS zone rather than the network.",
+          "difficulty": "intermediate",
+          "risks": []
+        },
+        {
+          "id": "reverse",
+          "title": "Reverse lookup",
+          "scenario": "A log shows only an address and its name is needed.",
+          "command": "dig -x 192.0.2.10",
+          "tokens": [
+            {
+              "type": "flag",
+              "id": "reverse",
+              "token": "-x",
+              "explanation": "Builds a reverse PTR query."
+            },
+            {
+              "type": "argument",
+              "id": "address",
+              "token": "192.0.2.10",
+              "explanation": "The address to look up."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": ";; ANSWER SECTION:\n10.2.0.192.in-addr.arpa. 300\tIN\tPTR\twww.example.com."
+          },
+          "interpretation": "The PTR record names 192.0.2.10 as www.example.com.",
+          "difficulty": "advanced",
+          "risks": []
+        }
+      ],
+      "pitfalls": [
+        "dig does not read /etc/hosts; an entry there resolves for applications but not for dig.",
+        "A timeout differs from NXDOMAIN: no server replied, so check the resolver address and the network.",
+        "Options that start with + go anywhere on the line; -t and @server also do."
+      ],
+      "conceptIds": [
+        "linux.when-dig",
+        "linux.dns-status"
+      ],
+      "sourceIds": [
+        "linux.dig-manual"
+      ],
+      "useCases": [
+        {
+          "situation": "A name does not resolve.",
+          "decision": "Run dig NAME and read the status."
+        },
+        {
+          "situation": "Two resolvers may disagree.",
+          "decision": "Run dig @SERVER NAME for each and compare."
+        },
+        {
+          "situation": "Mail or another service is misrouted.",
+          "decision": "Query the record type, for example dig MX DOMAIN."
+        }
+      ],
+      "exampleCountRationale": "Starter lesson; the examples cover the default query, short output, record types, a chosen server, NXDOMAIN and reverse lookup."
+    },
+    {
+      "id": "linux.nslookup",
+      "name": "nslookup",
+      "summary": "Query DNS servers with a terse output.",
+      "synopsis": "nslookup NAME [SERVER]",
+      "defaultBehavior": "With a name, nslookup queries the servers in /etc/resolv.conf and prints the answering server and the addresses.",
+      "description": "Use nslookup for a quick address lookup, especially when the same command must work on Windows. For diagnosis on Linux, dig shows more detail.",
+      "platform": "Linux",
+      "version": "BIND 9.20.30",
+      "flags": [],
+      "arguments": [
+        {
+          "id": "name",
+          "syntax": "NAME",
+          "format": "The domain name to look up.",
+          "acceptedValues": [],
+          "required": true,
+          "examples": [
+            "example.com"
+          ]
+        },
+        {
+          "id": "server",
+          "syntax": "SERVER",
+          "format": "An optional DNS server to query instead of the system servers.",
+          "acceptedValues": [],
+          "required": false,
+          "examples": [
+            "192.0.2.53"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "id": "basic",
+          "title": "Quick lookup",
+          "scenario": "The address of a name is needed quickly.",
+          "command": "nslookup example.com",
+          "tokens": [
+            {
+              "type": "argument",
+              "id": "name",
+              "token": "example.com",
+              "explanation": "The name to resolve."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "Server:\t\t127.0.0.53\nAddress:\t127.0.0.53#53\n\nNon-authoritative answer:\nName:\texample.com\nAddress: 192.0.2.10"
+          },
+          "interpretation": "The local stub answered with 192.0.2.10; Non-authoritative means it came from a cache, not from the zone owner.",
+          "difficulty": "foundation",
+          "risks": []
+        },
+        {
+          "id": "server",
+          "title": "Lookup against a chosen server",
+          "scenario": "The answer of another resolver must be compared from a host that may run Windows.",
+          "command": "nslookup example.com 192.0.2.53",
+          "tokens": [
+            {
+              "type": "argument",
+              "id": "name",
+              "token": "example.com",
+              "explanation": "The name to resolve."
+            },
+            {
+              "type": "argument",
+              "id": "server",
+              "token": "192.0.2.53",
+              "explanation": "The server to query."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "Server:\t\t192.0.2.53\nAddress:\t192.0.2.53#53\n\nName:\texample.com\nAddress: 192.0.2.10"
+          },
+          "interpretation": "The chosen server returns the same address, so both resolvers agree.",
+          "difficulty": "intermediate",
+          "risks": []
+        },
+        {
+          "id": "missing",
+          "title": "Recognize a missing name",
+          "scenario": "A new service name does not resolve.",
+          "command": "nslookup api.example.com",
+          "tokens": [
+            {
+              "type": "argument",
+              "id": "name",
+              "token": "api.example.com",
+              "explanation": "The name to resolve."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "Server:\t\t127.0.0.53\nAddress:\t127.0.0.53#53\n\n** server can't find api.example.com: NXDOMAIN"
+          },
+          "interpretation": "NXDOMAIN means the name is not published, the same conclusion dig reports in its status line.",
+          "difficulty": "advanced",
+          "risks": []
+        }
+      ],
+      "pitfalls": [
+        "The server is given after the name, without @.",
+        "nslookup hides the flags and TTL that explain caching problems; use dig for those.",
+        "Like dig, nslookup does not read /etc/hosts."
+      ],
+      "conceptIds": [
+        "linux.when-nslookup"
+      ],
+      "sourceIds": [
+        "linux.nslookup-manual"
+      ],
+      "useCases": [
+        {
+          "situation": "An address is needed quickly.",
+          "decision": "Run nslookup NAME."
+        },
+        {
+          "situation": "The same check must run on Windows and Linux.",
+          "decision": "Run nslookup NAME SERVER on both."
+        },
+        {
+          "situation": "Details such as TTL or flags matter.",
+          "decision": "Use dig instead."
+        }
+      ],
+      "exampleCountRationale": "Starter lesson; nslookup is taught as the quick and portable lookup, with dig as the diagnostic tool."
+    },
+    {
+      "id": "linux.resolvectl",
+      "name": "resolvectl",
+      "summary": "Query and inspect systemd-resolved, the system resolver.",
+      "synopsis": "resolvectl [COMMAND] [ARGUMENT...]",
+      "defaultBehavior": "Without a command, resolvectl behaves as resolvectl status and prints the global and per-link DNS settings.",
+      "description": "Use resolvectl on systemd-resolved hosts to see which DNS servers each interface uses and to resolve a name exactly as applications do.",
+      "platform": "Linux",
+      "version": "systemd 257.13",
+      "flags": [],
+      "arguments": [
+        {
+          "id": "command",
+          "syntax": "COMMAND",
+          "format": "The operation.",
+          "acceptedValues": [
+            "status",
+            "query",
+            "dns",
+            "domain",
+            "flush-caches",
+            "statistics"
+          ],
+          "required": false,
+          "examples": [
+            "status",
+            "query"
+          ]
+        },
+        {
+          "id": "link",
+          "syntax": "LINK",
+          "format": "An interface name.",
+          "acceptedValues": [],
+          "required": false,
+          "examples": [
+            "eth0"
+          ]
+        },
+        {
+          "id": "name",
+          "syntax": "NAME",
+          "format": "The name to resolve.",
+          "acceptedValues": [],
+          "required": false,
+          "examples": [
+            "example.com"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "id": "status",
+          "title": "Show the resolver configuration",
+          "scenario": "It is unclear which DNS servers the host uses.",
+          "command": "resolvectl status",
+          "tokens": [
+            {
+              "type": "argument",
+              "id": "command",
+              "token": "status",
+              "explanation": "Prints the global and per-link settings."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "Global\n       Protocols: +LLMNR -mDNS -DNSOverTLS DNSSEC=no/unsupported\nresolv.conf mode: stub\n\nLink 2 (eth0)\n    Current Scopes: DNS\nCurrent DNS Server: 192.0.2.53\n       DNS Servers: 192.0.2.53 192.0.2.54"
+          },
+          "interpretation": "eth0 sends queries to 192.0.2.53, with 192.0.2.54 as a fallback; resolv.conf mode stub means applications use the local stub.",
+          "difficulty": "foundation",
+          "risks": []
+        },
+        {
+          "id": "status-link",
+          "title": "Show one interface",
+          "scenario": "Only the DNS settings of eth0 matter.",
+          "command": "resolvectl status eth0",
+          "tokens": [
+            {
+              "type": "argument",
+              "id": "command",
+              "token": "status",
+              "explanation": "Prints the settings."
+            },
+            {
+              "type": "argument",
+              "id": "link",
+              "token": "eth0",
+              "explanation": "Restricts the output to eth0."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "Link 2 (eth0)\n    Current Scopes: DNS\nCurrent DNS Server: 192.0.2.53\n       DNS Servers: 192.0.2.53 192.0.2.54\n        DNS Domain: example.com"
+          },
+          "interpretation": "The search domain example.com is applied to short names looked up through eth0.",
+          "difficulty": "intermediate",
+          "risks": []
+        },
+        {
+          "id": "query",
+          "title": "Resolve like an application",
+          "scenario": "dig succeeds but an application still fails to resolve a name.",
+          "command": "resolvectl query example.com",
+          "tokens": [
+            {
+              "type": "argument",
+              "id": "command",
+              "token": "query",
+              "explanation": "Resolves through systemd-resolved."
+            },
+            {
+              "type": "argument",
+              "id": "name",
+              "token": "example.com",
+              "explanation": "The name to resolve."
+            }
+          ],
+          "output": {
+            "type": "simulated",
+            "text": "example.com: 192.0.2.10                       -- link: eth0\n\n-- Information acquired via protocol DNS in 4.2ms."
+          },
+          "interpretation": "The system resolver returns 192.0.2.10 via eth0, so applications receive the same answer.",
+          "difficulty": "advanced",
+          "risks": []
+        }
+      ],
+      "pitfalls": [
+        "resolvectl fails on hosts without systemd-resolved; read /etc/resolv.conf there.",
+        "resolvectl query uses /etc/hosts and search domains, so it can differ from dig.",
+        "Changes made with resolvectl dns are not persistent across reboots."
+      ],
+      "conceptIds": [
+        "linux.when-resolvectl"
+      ],
+      "sourceIds": [
+        "linux.resolvectl-manual"
+      ],
+      "useCases": [
+        {
+          "situation": "The DNS servers in use are unknown.",
+          "decision": "Run resolvectl status."
+        },
+        {
+          "situation": "An application fails to resolve a name that dig resolves.",
+          "decision": "Run resolvectl query NAME."
+        },
+        {
+          "situation": "Only one interface matters.",
+          "decision": "Run resolvectl status LINK."
+        }
+      ],
+      "exampleCountRationale": "Starter lesson; the examples cover the configuration, one interface and a system lookup."
     }
   ],
   "exercises": [
@@ -5562,6 +6226,205 @@
         ],
         "normalization": "trim"
       }
+    },
+    {
+      "difficulty": "foundation",
+      "learningIds": [
+        "linux.dns-resolution"
+      ],
+      "executionMode": "simulated",
+      "hints": [],
+      "id": "linux.practice-dig-basic",
+      "type": "guided-typing",
+      "prompt": "Practice a DNS query by entering dig example.com.",
+      "competencyIds": [
+        "linux.query-dns-record"
+      ],
+      "explanation": "dig queries the A record by default and prints the status and answer section.",
+      "answer": {
+        "canonical": "dig example.com",
+        "alternatives": [
+          "dig example.com A",
+          "dig A example.com"
+        ],
+        "normalization": "trim"
+      }
+    },
+    {
+      "difficulty": "foundation",
+      "learningIds": [
+        "linux.dns-resolution"
+      ],
+      "executionMode": "simulated",
+      "hints": [],
+      "id": "linux.recall-dig-short",
+      "type": "command-recall",
+      "prompt": "Using dig, print only the address that example.com resolves to, without headers or sections.",
+      "competencyIds": [
+        "linux.query-dns-record"
+      ],
+      "explanation": "+short reduces the output to the answer data.",
+      "answer": {
+        "canonical": "dig +short example.com",
+        "alternatives": [
+          "dig example.com +short",
+          "dig +short example.com A",
+          "dig +short A example.com",
+          "dig example.com A +short"
+        ],
+        "normalization": "trim"
+      }
+    },
+    {
+      "difficulty": "intermediate",
+      "learningIds": [
+        "linux.dns-resolution"
+      ],
+      "executionMode": "simulated",
+      "hints": [],
+      "id": "linux.recall-dig-mx",
+      "type": "command-recall",
+      "prompt": "Using dig, query the mail exchanger records of example.com.",
+      "competencyIds": [
+        "linux.query-dns-record"
+      ],
+      "explanation": "The record type can precede or follow the name, or be given with -t.",
+      "answer": {
+        "canonical": "dig MX example.com",
+        "alternatives": [
+          "dig example.com MX",
+          "dig -t MX example.com",
+          "dig example.com -t MX",
+          "dig mx example.com",
+          "dig example.com mx"
+        ],
+        "normalization": "trim"
+      }
+    },
+    {
+      "difficulty": "intermediate",
+      "learningIds": [
+        "linux.dns-resolution"
+      ],
+      "executionMode": "simulated",
+      "hints": [],
+      "id": "linux.interpret-dig-status",
+      "type": "output-interpretation",
+      "prompt": "What does this response tell you about api.example.com?",
+      "competencyIds": [
+        "linux.query-dns-record"
+      ],
+      "explanation": "NXDOMAIN means the name does not exist; a timeout would print no status, and NOERROR without an answer would mean a missing record type.",
+      "answer": {
+        "kind": "choice",
+        "options": [
+          {
+            "id": "missing",
+            "text": "The name is not published in DNS"
+          },
+          {
+            "id": "timeout",
+            "text": "No DNS server replied"
+          },
+          {
+            "id": "notype",
+            "text": "The name exists but has no A record"
+          },
+          {
+            "id": "ok",
+            "text": "The name resolves normally"
+          }
+        ],
+        "correctOptionId": "missing"
+      },
+      "observation": "Simulated output from dig api.example.com\n; <<>> DiG 9.20.30-1~deb13u1-Debian <<>> api.example.com\n;; Got answer:\n;; ->>HEADER<<- opcode: QUERY, status: NXDOMAIN, id: 4412\n;; flags: qr rd ra; QUERY: 1, ANSWER: 0, AUTHORITY: 1, ADDITIONAL: 1\n\n;; QUESTION SECTION:\n;api.example.com.\t\tIN\tA\n\n;; SERVER: 127.0.0.53#53(127.0.0.53) (UDP)"
+    },
+    {
+      "difficulty": "intermediate",
+      "learningIds": [
+        "linux.dns-resolution"
+      ],
+      "executionMode": "simulated",
+      "hints": [],
+      "id": "linux.recall-dig-server",
+      "type": "command-recall",
+      "prompt": "Using dig, ask the DNS server 192.0.2.53 directly for the A record of example.com.",
+      "competencyIds": [
+        "linux.query-specific-resolver"
+      ],
+      "explanation": "The @ prefix selects the server; without it, dig uses the servers in /etc/resolv.conf.",
+      "answer": {
+        "canonical": "dig @192.0.2.53 example.com",
+        "alternatives": [
+          "dig example.com @192.0.2.53",
+          "dig @192.0.2.53 example.com A",
+          "dig @192.0.2.53 A example.com",
+          "dig example.com A @192.0.2.53"
+        ],
+        "normalization": "trim"
+      }
+    },
+    {
+      "difficulty": "intermediate",
+      "learningIds": [
+        "linux.dns-resolution"
+      ],
+      "executionMode": "simulated",
+      "hints": [],
+      "id": "linux.fill-nslookup-server",
+      "type": "fill-argument",
+      "prompt": "Complete this template by supplying only the server: nslookup example.com ____. Query the DNS server 192.0.2.53.",
+      "competencyIds": [
+        "linux.query-specific-resolver"
+      ],
+      "explanation": "nslookup takes the server as a second argument, without the @ that dig uses.",
+      "answer": {
+        "canonical": "192.0.2.53",
+        "alternatives": [],
+        "normalization": "trim"
+      }
+    },
+    {
+      "difficulty": "foundation",
+      "learningIds": [
+        "linux.dns-resolution"
+      ],
+      "executionMode": "simulated",
+      "hints": [],
+      "id": "linux.recall-resolvectl-status",
+      "type": "command-recall",
+      "prompt": "Using resolvectl, show which DNS servers the host uses on each interface.",
+      "competencyIds": [
+        "linux.inspect-system-resolver"
+      ],
+      "explanation": "status prints the global and per-link DNS servers; it is also the default command.",
+      "answer": {
+        "canonical": "resolvectl status",
+        "alternatives": [
+          "resolvectl"
+        ],
+        "normalization": "trim"
+      }
+    },
+    {
+      "difficulty": "intermediate",
+      "learningIds": [
+        "linux.dns-resolution"
+      ],
+      "executionMode": "simulated",
+      "hints": [],
+      "id": "linux.recall-resolvectl-query",
+      "type": "command-recall",
+      "prompt": "Using resolvectl, resolve example.com through the system resolver, exactly as applications would.",
+      "competencyIds": [
+        "linux.inspect-system-resolver"
+      ],
+      "explanation": "query resolves through systemd-resolved, including per-link servers, search domains and /etc/hosts.",
+      "answer": {
+        "canonical": "resolvectl query example.com",
+        "alternatives": [],
+        "normalization": "trim"
+      }
     }
   ],
   "procedures": [
@@ -6438,6 +7301,160 @@
           "type": "worked-example",
           "commandId": "linux.free",
           "exampleId": "repeat"
+        }
+      ]
+    },
+    {
+      "id": "linux.dns-resolution",
+      "title": "DNS resolution",
+      "moduleId": "linux.networking",
+      "position": 2,
+      "difficulty": "foundation",
+      "estimatedMinutes": 20,
+      "objectives": [
+        "Query a name and read the DNS status and answer.",
+        "Query a chosen DNS server.",
+        "Determine which resolver the host uses and how it answers."
+      ],
+      "prerequisiteIds": [],
+      "competencyIds": [
+        "linux.query-dns-record",
+        "linux.query-specific-resolver",
+        "linux.inspect-system-resolver"
+      ],
+      "conceptIds": [
+        "linux.when-dig",
+        "linux.when-nslookup",
+        "linux.when-resolvectl",
+        "linux.dns-status"
+      ],
+      "commandIds": [
+        "linux.dig",
+        "linux.nslookup",
+        "linux.resolvectl"
+      ],
+      "exerciseIds": [
+        "linux.practice-dig-basic",
+        "linux.recall-dig-short",
+        "linux.recall-dig-mx",
+        "linux.interpret-dig-status",
+        "linux.recall-dig-server",
+        "linux.fill-nslookup-server",
+        "linux.recall-resolvectl-status",
+        "linux.recall-resolvectl-query"
+      ],
+      "sections": [
+        {
+          "type": "text",
+          "text": "dig examines a DNS answer, nslookup gives a quick portable lookup, and resolvectl shows what the system resolver does. Choose by the question being asked. Terminal results in this lesson are simulated excerpts."
+        },
+        {
+          "type": "concept",
+          "conceptId": "linux.when-dig"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.dig",
+          "exampleId": "basic"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.practice-dig-basic"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.dig",
+          "exampleId": "short"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.recall-dig-short"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.dig",
+          "exampleId": "mx"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.recall-dig-mx"
+        },
+        {
+          "type": "concept",
+          "conceptId": "linux.dns-status"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.dig",
+          "exampleId": "nxdomain"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.interpret-dig-status"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.dig",
+          "exampleId": "server"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.recall-dig-server"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.dig",
+          "exampleId": "reverse"
+        },
+        {
+          "type": "concept",
+          "conceptId": "linux.when-nslookup"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.nslookup",
+          "exampleId": "basic"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.nslookup",
+          "exampleId": "server"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.fill-nslookup-server"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.nslookup",
+          "exampleId": "missing"
+        },
+        {
+          "type": "concept",
+          "conceptId": "linux.when-resolvectl"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.resolvectl",
+          "exampleId": "status"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.recall-resolvectl-status"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.resolvectl",
+          "exampleId": "status-link"
+        },
+        {
+          "type": "worked-example",
+          "commandId": "linux.resolvectl",
+          "exampleId": "query"
+        },
+        {
+          "type": "practice",
+          "exerciseId": "linux.recall-resolvectl-query"
         }
       ]
     }

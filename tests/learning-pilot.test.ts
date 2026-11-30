@@ -22,7 +22,7 @@ function readPilot() {
 it('validates the pilot structurally, semantically and editorially', () => {
   const pilot = readPilot();
   expect(pilot.modules).toHaveLength(3);
-  expect(pilot.lessons).toHaveLength(6);
+  expect(pilot.lessons).toHaveLength(7);
   expect(validateReferences(pilot, new Map())).toEqual([]);
   expect(auditLearningPack(pilot)).toEqual([]);
 });
@@ -126,7 +126,7 @@ it('adds the process inspection lesson with three assessed competencies', () => 
 
 it('adds the addresses and routes lesson covering the remaining exercise types', () => {
   const { pack, lesson, exercises } = readLesson('linux.addresses-routes');
-  expect(pack.modules.find(({ id }) => id === 'linux.networking')?.lessonIds)
+  expect(pack.modules.find(({ id }) => id === 'linux.networking')?.lessonIds.slice(0, 2))
     .toEqual(['linux.socket-inspection', 'linux.addresses-routes']);
   expect(lesson).toMatchObject({ moduleId: 'linux.networking', position: 1, difficulty: 'foundation', prerequisiteIds: [] });
   expect(lesson.competencyIds).toEqual(['linux.read-addresses', 'linux.read-routes', 'linux.diagnose-no-route']);
@@ -207,7 +207,11 @@ it('accepts equivalent command forms a learner may type on a phone', () => {
 
 it('uses only documentation addresses and names', () => {
   const pack = JSON.parse(readFileSync(join(pilotDirectory, 'linux-networking.json'), 'utf8'));
-  const text = JSON.stringify({ ...pack, sources: [] });
+  /** Collects every string value in authored content. */
+  const strings = (value: unknown): string[] => typeof value === 'string' ? [value]
+    : Array.isArray(value) ? value.flatMap(strings)
+    : value && typeof value === 'object' ? Object.values(value).flatMap(strings) : [];
+  const text = strings({ ...pack, sources: [] }).join('\n');
   const documentation = [/^127\./, /^10\./, /^172\.(1[6-9]|2\d|3[01])\./, /^192\.168\./, /^192\.0\.2\./, /^198\.51\.100\./, /^203\.0\.113\./, /^0\.0\.0\.0$/, /^255\./];
   for (const address of text.match(/\b\d{1,3}(?:\.\d{1,3}){3}\b/g) ?? []) {
     expect(documentation.some((range) => range.test(address)), address).toBe(true);
@@ -258,6 +262,24 @@ it('adds the disk and memory lesson', () => {
   if (memory?.type !== 'output-interpretation' || !('options' in memory.answer)) throw new Error('Missing memory choice.');
   const correct = memory.answer.options.find(({ id }) => id === memory.answer.correctOptionId);
   expect(correct?.text).toMatch(/available/);
+});
+
+it('adds the DNS resolution lesson with a when-to-use concept per tool', () => {
+  const { pack } = expectTypedLesson('linux.dns-resolution', {
+    moduleId: 'linux.networking', position: 2, difficulty: 'foundation', prerequisiteIds: [],
+    competencyIds: ['linux.query-dns-record', 'linux.query-specific-resolver', 'linux.inspect-system-resolver'],
+    commandIds: ['linux.dig', 'linux.nslookup', 'linux.resolvectl'],
+  });
+  expect(pack.modules.find(({ id }) => id === 'linux.networking')?.lessonIds)
+    .toEqual(['linux.socket-inspection', 'linux.addresses-routes', 'linux.dns-resolution']);
+  for (const id of ['linux.when-dig', 'linux.when-nslookup', 'linux.when-resolvectl']) {
+    expect(pack.concepts.find((concept) => concept.id === id)?.explanation).toBeTruthy();
+  }
+  expectAccepted({
+    'linux.recall-dig-short': ['dig +short example.com', 'dig example.com +short'],
+    'linux.recall-dig-server': ['dig @192.0.2.53 example.com', 'dig example.com @192.0.2.53'],
+    'linux.recall-dig-mx': ['dig MX example.com', 'dig example.com MX', 'dig -t MX example.com'],
+  });
 });
 
 it('embeds a valid linked example and the generated input schema in the authoring prompt', () => {
