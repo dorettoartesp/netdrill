@@ -29,3 +29,8 @@ jobs:
         if: always()
       - run: npm audit --omit=dev
         if: always()
+      - name: Report compatible dependency remediation
+        if: failure()
+        run: |
+          npm audit fix --package-lock-only --ignore-scripts || true
+          git diff -- package-lock.json
