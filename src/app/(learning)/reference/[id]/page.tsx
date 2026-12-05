@@ -2,13 +2,13 @@ import React from 'react';
 import { notFound } from 'next/navigation';
 import { ReferenceView } from '@/components/learning/ReferenceView';
 import { CommandDetail, ConceptDetail, ProcedureDetail } from '@/components/learning/ReferenceDetail';
-import { getLearningEntity } from '@/lib/learning/catalog';
+import { getLearningEntity, listLearningEntities } from '@/lib/learning/catalog';
 import { withLearningCatalog } from '@/lib/learning/learner-catalog';
 import { getReferenceResults } from '@/lib/learning/reference-results';
 import type { Command, LearningPack } from '@/lib/learning/content';
 
 /** Displays an authored reference entry and its supporting sources. */
-export default async function ReferenceEntry({ params: routeParams, searchParams: queryParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ q?: string }> }) {
+export default async function ReferenceEntry({ params: routeParams, searchParams: queryParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ q?: string; topic?: string }> }) {
   const searchParams = await queryParams;
   const params = await routeParams;
   const query = typeof searchParams.q === 'string' ? searchParams.q : '';
@@ -22,7 +22,9 @@ export default async function ReferenceEntry({ params: routeParams, searchParams
         .flatMap((record) => record?.kind === 'concept'
           ? [{ id: record.id, title: (record.body as LearningPack['concepts'][number]).title }] : [])
       : [];
-    return <ReferenceView currentId={entry.id} query={query} results={await getReferenceResults(db, query)}>
+    const topics = (await listLearningEntities(db, { kind: 'topic' })).map(({ id, body }) => ({ id, title: (body as { title: string }).title }));
+    const topic = topics.find(item => item.id === searchParams.topic)?.id ?? '';
+    return <ReferenceView currentId={entry.id} query={query} topics={topics} topic={topic} results={await getReferenceResults(db, query, topic)}>
       <section aria-label="Selected entry">
         {entry.kind === 'command' ? <CommandDetail command={body as Command} related={related} /> : entry.kind === 'concept'
           ? <ConceptDetail concept={body as LearningPack['concepts'][number]} />
