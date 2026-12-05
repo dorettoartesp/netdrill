@@ -28,9 +28,9 @@ export function CurriculumView({ topics, modules, lessons, recommendation, advan
 }) {
   const topic = topics.find(item => item.slug === selectedTopic) ?? topics[0];
   const topicModules = modules.filter(item => item.id.startsWith(`${topic?.slug}.`)).sort(byPosition);
-  const module = topicModules.find(item => item.id === selectedModule) ?? topicModules[0];
+  const activeModule = topicModules.find(item => item.id === selectedModule) ?? topicModules[0];
   const moduleLessons = (id: string) => lessons.filter(item => item.moduleId === id).sort(byPosition);
-  const visibleLessons = module ? moduleLessons(module.id) : [];
+  const visibleLessons = activeModule ? moduleLessons(activeModule.id) : [];
   const completed = new Set(completedIds);
   const term = query.trim().toLowerCase();
   const matches = (...values: string[]) => values.some(value => value.toLowerCase().includes(term));
@@ -46,11 +46,11 @@ export function CurriculumView({ topics, modules, lessons, recommendation, advan
         <h2>Curriculum</h2>
         <form action="/learn" role="search">
           {topic && <input type="hidden" name="topic" value={topic.slug} />}
-          {module && <input type="hidden" name="module" value={module.id} />}
+          {activeModule && <input type="hidden" name="module" value={activeModule.id} />}
           <label htmlFor="curriculum-query">Search curriculum</label>
           <input id="curriculum-query" name="q" type="search" defaultValue={query} />
           <button type="submit">Search</button>
-          {term && <Link href={topic ? curriculumHref(topic.slug, module?.id) : '/learn'}>Clear search</Link>}
+          {term && <Link href={topic ? curriculumHref(topic.slug, activeModule?.id) : '/learn'}>Clear search</Link>}
         </form>
         {!tree.length && <p>No matching topics or lessons.</p>}
         {tree.map(({ item, children, visible }) => {
@@ -60,10 +60,10 @@ export function CurriculumView({ topics, modules, lessons, recommendation, advan
             <div className="learning-curriculum-branch">
               {visible.map(child => {
                 const entries = moduleLessons(child.id);
-                return <details key={child.id} open={!!term || child.id === module?.id}>
+                return <details key={child.id} open={!!term || child.id === activeModule?.id}>
                   <summary>{child.title}<span className="learning-curriculum-count">{entries.filter(lesson => completed.has(lesson.id)).length}/{entries.length}</span></summary>
                   <div className="learning-curriculum-branch">
-                    <Link aria-current={child.id === module?.id ? 'page' : undefined} href={curriculumHref(item.slug, child.id)}>Module overview</Link>
+                    <Link aria-current={child.id === activeModule?.id ? 'page' : undefined} href={curriculumHref(item.slug, child.id)}>Module overview</Link>
                     <ul>{entries.filter(lesson => matches(item.title, child.title, lesson.title)).map(lesson => <li key={lesson.id}>
                       <Link href={`/learn/${lesson.id}`}>{lesson.title}</Link>
                       {completed.has(lesson.id) && <span className="learning-curriculum-status">Completed</span>}
@@ -76,21 +76,21 @@ export function CurriculumView({ topics, modules, lessons, recommendation, advan
         })}
       </nav>
       <div>
-        {!module || !topic ? <p>No lessons are available.</p> : <section aria-label="Selected module">
+        {!activeModule || !topic ? <p>No lessons are available.</p> : <section aria-label="Selected module">
           <nav aria-label="Breadcrumb" className="learning-curriculum-breadcrumb">
             <Link href="/learn">Learn</Link><span aria-hidden="true">/</span>
             <Link href={curriculumHref(topic.slug)}>{topic.title}</Link><span aria-hidden="true">/</span>
-            <span aria-current="page">{module.title}</span>
+            <span aria-current="page">{activeModule.title}</span>
           </nav>
-          <h2>{module.title}</h2>
-          <p>{module.description}</p>
+          <h2>{activeModule.title}</h2>
+          <p>{activeModule.description}</p>
           <p>{visibleLessons.filter(lesson => completed.has(lesson.id)).length} of {visibleLessons.length} lessons completed</p>
           <div className="learning-curriculum-actions">
-            <Link href={`/practice?scope=${encodeURIComponent(module.id)}`}>Practice module</Link>
+            <Link href={`/practice?scope=${encodeURIComponent(activeModule.id)}`}>Practice module</Link>
             <Link href={`/review?topic=${encodeURIComponent(topic.slug)}`}>Review topic</Link>
             <Link href={`/reference?topic=${encodeURIComponent(topic.slug)}`}>Technical reference</Link>
           </div>
-          {recommendation && recommendation.moduleId === module.id && <section aria-label="Recommended lesson">
+          {recommendation && recommendation.moduleId === activeModule.id && <section aria-label="Recommended lesson">
             <h3>{recommendation.title}</h3><p>Recommended starting point: {recommendation.objectives[0]}</p>
             <Link href={`/learn/${recommendation.id}`}>Start lesson</Link>
             {advancedExample && <aside><h4>Advanced example</h4><Link href={`/learn/${recommendation.id}?example=${encodeURIComponent(advancedExample.key)}#worked-examples`}>{advancedExample.label}</Link></aside>}
