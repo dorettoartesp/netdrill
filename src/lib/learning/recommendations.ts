@@ -12,7 +12,7 @@ export interface LessonRecommendation {
 }
 
 /** Recommends the next incomplete lesson, preferring lessons with completed or demonstrated prerequisites. */
-export async function recommendLesson(db: Client, { topics, now }: { topics: string[]; now: Date }): Promise<LessonRecommendation | null> {
+export async function recommendLesson(db: Client, { topics, now, moduleId }: { topics: string[]; now: Date; moduleId?: string }): Promise<LessonRecommendation | null> {
   const [entities, modules, progress] = await Promise.all([
     listLearningEntities(db, { kind: 'lesson' }),
     listLearningEntities(db, { kind: 'module' }),
@@ -25,7 +25,7 @@ export async function recommendLesson(db: Client, { topics, now }: { topics: str
       || a.lesson.position - b.lesson.position || a.lesson.id.localeCompare(b.lesson.id));
   const completed = new Set(progress.rows.filter(row => row.status === 'completed').map(row => row.lesson_id));
   const opened = new Set(progress.rows.filter(row => row.status === 'opened').map(row => row.lesson_id));
-  const candidates = lessons.filter(({ lesson, topic }) => (!topics.length || topics.includes(topic)) && !completed.has(lesson.id));
+  const candidates = lessons.filter(({ lesson, topic }) => (!topics.length || topics.includes(topic)) && (!moduleId || lesson.moduleId === moduleId) && !completed.has(lesson.id));
   const prerequisiteIds = new Set(candidates.flatMap(({ lesson }) => lesson.prerequisiteIds));
   const prerequisites = lessons.filter(({ lesson }) => prerequisiteIds.has(lesson.id) && !completed.has(lesson.id));
   const competencyIds = Array.from(new Set(prerequisites.flatMap(({ lesson }) => lesson.competencyIds ?? [])));

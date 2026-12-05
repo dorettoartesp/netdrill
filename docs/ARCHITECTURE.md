@@ -65,3 +65,7 @@ See the [storage decision](adr/0007-isolate-learning-storage.md) and [reset runb
 ### Learning workspace transition
 
 The signed learning workspace is available at `/` and `/import`. Legacy drills and pack authoring remain available at `/legacy` and `/legacy/import` during validation. Bookmarked session queries on the former home route redirect to the legacy route. These paths continue to use the existing application database during the transition.
+
+### Curriculum navigation
+
+The learning catalog is browsed by topic, module, and lesson. The Learn route accepts topic, module, and search query parameters, validates selections against authored entities, and uses native disclosure elements to avoid a client-side tree dependency. Lesson completion counts reflect recorded lesson progress, not competency mastery. Recommendations use the existing prerequisite and evidence policy within the selected module. Practice accepts a curriculum scope (topic, module, or lesson ID); Reference and Review support topic selection. All scopes are read-only catalog filters. Exercise answers remain server-side and no schema migration or content reimport is required.

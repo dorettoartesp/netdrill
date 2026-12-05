@@ -130,3 +130,28 @@
 @media (min-width: 768px) {
   .learning-workspace-grid { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
 }
+
+/* Curriculum disclosure navigation uses the workspace's existing theme tokens. */
+.learning-curriculum { display: grid; gap: 1.5rem; align-items: start; }
+.learning-curriculum > * { min-width: 0; }
+.learning-curriculum-nav { border: 1px solid var(--line); border-radius: 6px; padding: 1rem; background: var(--panel); }
+.learning-curriculum-nav h2 { margin-top: 0; font-size: 1.15rem; }
+.learning-curriculum-nav form { margin-bottom: 1rem; }
+.learning-curriculum-nav summary { display: list-item; cursor: pointer; min-height: 44px; padding-block: .65rem; overflow-wrap: anywhere; font-weight: 650; }
+.learning-curriculum-count { float: inline-end; margin-inline-start: .5rem; color: var(--muted); font-size: .8rem; font-weight: 400; }
+.learning-curriculum-branch { border-inline-start: 1px solid var(--line); padding-inline-start: .75rem; margin-inline-start: .35rem; }
+.learning-curriculum-nav ul, .learning-curriculum-lessons { list-style: none; padding-inline-start: 0; }
+.learning-curriculum-nav a { overflow-wrap: anywhere; }
+.learning-curriculum-nav a[aria-current="page"] { border-inline-start: 3px solid var(--button); padding-inline-start: .5rem; }
+.learning-curriculum-breadcrumb, .learning-curriculum-actions { display: flex; gap: .75rem; flex-wrap: wrap; align-items: center; }
+.learning-curriculum-breadcrumb { font-size: .875rem; color: var(--muted); }
+.learning-curriculum-status { display: block; color: var(--muted); font-size: .875rem; }
+.learning-curriculum-lessons li { border-bottom: 1px solid var(--line); padding-block: .5rem; }
+.learning-curriculum [aria-label="Selected module"] h2 { overflow-wrap: anywhere; }
+@media (min-width: 768px) {
+  .learning-curriculum { grid-template-columns: minmax(15rem, 1fr) minmax(0, 2fr); }
+  .learning-curriculum-nav { max-height: 78vh; overflow: auto; }
+}
+
+.learning-shell .learning-scope-form { margin-block: 1rem; }
+.learning-scope-form select { min-height: 44px; max-width: 100%; min-width: 0; padding: .5rem; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; }

@@ -49,3 +49,15 @@ it('offers a deep link to the recommended lesson’s advanced example', () => {
   expect(html).toContain('?example=linux.ss%3Aestablished#worked-examples');
   expect(html).toContain('Inspect state');
 });
+
+it('scopes the curriculum to a selected module and exposes expandable navigation', () => {
+  const otherModule = modules.find(module => module.id !== lessons[0].moduleId)!;
+  const html = renderToStaticMarkup(<CurriculumView topics={[topic]} modules={modules} lessons={lessons}
+    selectedTopic={topic.slug} selectedModule={otherModule.id} completedIds={[lessons[0].id]} />);
+  expect(html).toContain('aria-label="Curriculum"');
+  expect(html).toContain('<details');
+  expect(html).toContain('aria-label="Selected module"');
+  expect(html).toContain('aria-current="page"');
+  expect(html).toContain('/practice?scope=');
+  expect(html).toContain('/review?topic=');
+});

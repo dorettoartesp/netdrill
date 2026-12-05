@@ -260,7 +260,8 @@ it('adds the disk and memory lesson', () => {
   });
   const memory = exercises.find(({ type }) => type === 'output-interpretation');
   if (memory?.type !== 'output-interpretation' || !('options' in memory.answer)) throw new Error('Missing memory choice.');
-  const correct = memory.answer.options.find(({ id }) => id === memory.answer.correctOptionId);
+  const answer = memory.answer;
+  const correct = answer.options.find(({ id }) => id === answer.correctOptionId);
   expect(correct?.text).toMatch(/available/);
 });
 

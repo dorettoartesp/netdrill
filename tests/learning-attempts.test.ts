@@ -136,6 +136,7 @@ it('offers first recall separately on the seeded pilot and schedules it only aft
   expect(candidate?.id).toBe(firstRecall.id);
 
   const practice = await startAttempt(db, { exerciseId: candidate!.id, mode: 'practice', now });
+  if (!firstRecall.answer || typeof firstRecall.answer.canonical !== 'string') throw new Error('Missing command recall answer.');
   const response = { type: 'text', text: firstRecall.answer.canonical } as const;
   await applyAttemptAction(db, { attemptId: practice.id, expectedVersion: 0, actionId: 'practice', action: { type: 'submit', response }, now });
   expect((await db.execute('SELECT * FROM learning_review_state')).rows).toEqual([]);
