@@ -152,3 +152,6 @@
   .learning-curriculum { grid-template-columns: minmax(15rem, 1fr) minmax(0, 2fr); }
   .learning-curriculum-nav { max-height: 78vh; overflow: auto; }
 }
+
+.learning-shell .learning-scope-form { margin-block: 1rem; }
+.learning-scope-form select { min-height: 44px; max-width: 100%; min-width: 0; padding: .5rem; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; }
